@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Страница не найдена — Kasaneru</title>
+  <meta name="description" content="Такой страницы на сайте Kasaneru нет.">
+  <meta name="theme-color" content="#0b0e0d">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Manrope:wght@500;600;700&display=swap">
+  <!-- GitHub Pages serves this file for any missing path, so asset links are built
+       from the site root: works on both user (user.github.io) and project pages. -->
+  <script>
+    (function () {
+      var base = location.pathname.split('/').filter(Boolean)[0];
+      var href = (location.hostname.endsWith('github.io') && base ? '/' + base : '') + '/assets/site.css';
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+      var i = document.createElement('link'); i.rel = 'icon'; i.type = 'image/svg+xml'; i.href = href.replace('site.css', 'favicon.svg'); document.head.appendChild(i);
+      try { var p = JSON.parse(localStorage.getItem('kasaneru:prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <main class="wrap notfound">
+    <p class="eyebrow">Ошибка 404</p>
+    <h1>Здесь ничего нет</h1>
+    <p>Такой страницы нет — возможно, ссылка устарела. Вернитесь в начало и выберите главу в оглавлении.</p>
+    <a class="btn btn--primary" id="home-link" href="/">Открыть оглавление</a>
+  </main>
+  <script>
+    (function () {
+      var base = location.pathname.split('/').filter(Boolean)[0];
+      if (location.hostname.endsWith('github.io') && base) document.getElementById('home-link').href = '/' + base + '/#contents';
+    })();
+  </script>
+</body>
+</html>

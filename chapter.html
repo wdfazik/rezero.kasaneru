@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru" data-page="reader">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Глава — Kasaneru</title>
+  <meta name="description" content="Читалка Kasaneru: альтернативная история Жадности по Re:Zero.">
+  <meta name="theme-color" content="#0b0e0d">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Kasaneru — Re:Zero · Greed IF">
+  <meta property="og:description" content="Альтернативная история Жадности. Читайте главу за главой.">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Manrope:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/js/boot.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#chapter-body">Перейти к тексту главы</a>
+
+  <header class="site-header site-header--reader">
+    <div class="wrap site-header__row">
+      <a class="back-link" href="./#contents">
+        <svg class="arrow arrow--back" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5m4-4-4 4 4 4"/></svg>
+        <span>Оглавление</span>
+      </a>
+      <p class="reader-bar__title" id="bar-title" aria-hidden="true"></p>
+      <button class="icon-btn" type="button" data-open-settings aria-label="Настройки чтения">
+        <span aria-hidden="true">Aa</span>
+      </button>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="progress-bar"></span></div>
+  </header>
+
+  <main class="reader">
+    <article class="chapter" id="chapter" aria-labelledby="chapter-title" aria-busy="true">
+      <header class="chapter__head">
+        <p class="eyebrow" id="chapter-eyebrow">Загрузка главы</p>
+        <h1 class="chapter__title" id="chapter-title">&nbsp;</h1>
+        <p class="chapter__jp" id="chapter-jp" lang="ja"></p>
+        <p class="chapter__meta" id="chapter-meta"></p>
+      </header>
+
+      <div class="chapter__body" id="chapter-body" tabindex="-1"></div>
+
+      <footer class="chapter__end" id="chapter-end" hidden>
+        <p class="chapter__fin"><span>Конец главы</span></p>
+        <nav class="pager" id="pager" aria-label="Соседние главы"></nav>
+      </footer>
+    </article>
+  </main>
+
+  <div class="toast" id="resume-toast" role="status" hidden>
+    <span id="resume-text">Вы вернулись к месту, где остановились.</span>
+    <button class="toast__btn" type="button" id="resume-restart">С начала</button>
+    <button class="toast__close" type="button" id="resume-close" aria-label="Скрыть уведомление">×</button>
+  </div>
+
+  <dialog class="settings" id="settings-dialog" aria-labelledby="settings-title"></dialog>
+
+  <script type="module" src="assets/js/reader.js"></script>
+</body>
+</html>

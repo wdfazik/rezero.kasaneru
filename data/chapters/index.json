@@ -1,0 +1,21 @@
+{
+  "arcs": [
+    {
+      "id": "prologue",
+      "title": "Пролог",
+      "japanese": "序章"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "prologue-01",
+      "arc": "prologue",
+      "label": "Пролог первый",
+      "title": "Щит Святилища",
+      "japanese": "聖域の盾",
+      "file": "prologue-01.json",
+      "words": 1070
+    }
+  ],
+  "upcoming": "Следующая глава в работе"
+}
