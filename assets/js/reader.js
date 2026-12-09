@@ -29,9 +29,30 @@ loadCatalog()
 
 /* ---------- rendering ---------- */
 
+function extractLines(ch) {
+  if (Array.isArray(ch.paragraphs)) {
+    return ch.paragraphs.map((s) => String(s).trim()).filter(Boolean);
+  }
+  let lines = String(ch.text || '').split(/\r?\n/).map((s) => s.trim());
+  // Legacy text format may repeat the chapter heading before the first "× × ×".
+  const firstBreak = lines.findIndex(isBreak);
+  if (firstBreak > -1 && firstBreak <= 5 && lines.slice(0, firstBreak).every((l) => l.length < 80)) {
+    lines = lines.slice(firstBreak + 1);
+  }
+  return lines.filter(Boolean);
+}
+
+function countWords(lines) {
+  return lines.reduce(
+    (sum, line) => (isBreak(line) ? sum : sum + line.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').split(/\s+/).filter(Boolean).length),
+    0,
+  );
+}
+
 function render(ch, catalog) {
   const arc = catalog.arcs.find((a) => a.id === ch.arc);
-  const words = ch.words || ch.text.split(/\s+/).filter(Boolean).length;
+  const lines = extractLines(ch);
+  const words = ch.words || countWords(lines);
   const min = minutesFor(words);
 
   document.title = `${ch.title} — Kasaneru`;
@@ -48,7 +69,7 @@ function render(ch, catalog) {
     `Глава ${ch.index + 1} из ${catalog.chapters.length} · ${minutesLabel(min)} · ${formatNumber(words)} ${plural(words, 'слово', 'слова', 'слов')}`;
   $('#bar-title').textContent = ch.title;
 
-  body.replaceChildren(parseText(ch.text));
+  body.replaceChildren(renderLines(lines));
   renderPager(ch, catalog);
   $('#chapter-end').hidden = false;
   article.setAttribute('aria-busy', 'false');
@@ -58,13 +79,33 @@ function render(ch, catalog) {
   initKeys(ch, catalog);
 }
 
-function parseText(text) {
-  let lines = text.split(/\r?\n/).map((s) => s.trim());
-  // The source files repeat the chapter heading before the first "× × ×".
-  const firstBreak = lines.findIndex(isBreak);
-  if (firstBreak > -1 && firstBreak <= 5 && lines.slice(0, firstBreak).every((l) => l.length < 80)) {
-    lines = lines.slice(firstBreak + 1);
+const INLINE_RE = /\*\*\*([^*\s][^*]*?[^*\s]|[^*\s])\*\*\*|\*\*([^*\s][^*]*?[^*\s]|[^*\s])\*\*|\*([^*\s][^*]*?[^*\s]|[^*\s])\*/g;
+
+function appendFormatted(parent, text) {
+  let last = 0;
+  for (const m of text.matchAll(INLINE_RE)) {
+    if (m.index > last) parent.append(text.slice(last, m.index));
+    if (m[1]) {
+      const strong = document.createElement('strong');
+      const em = document.createElement('em');
+      em.textContent = m[1];
+      strong.append(em);
+      parent.append(strong);
+    } else if (m[2]) {
+      const strong = document.createElement('strong');
+      strong.textContent = m[2];
+      parent.append(strong);
+    } else if (m[3]) {
+      const em = document.createElement('em');
+      em.textContent = m[3];
+      parent.append(em);
+    }
+    last = m.index + m[0].length;
   }
+  if (last < text.length) parent.append(text.slice(last));
+}
+
+function renderLines(lines) {
   const frag = document.createDocumentFragment();
   let lastWasBreak = true;
   for (const line of lines) {
@@ -79,7 +120,7 @@ function parseText(text) {
     }
     const p = document.createElement('p');
     if (/^[—–-]\s/.test(line) || /^—/.test(line)) p.className = 'dialogue';
-    p.textContent = line;
+    appendFormatted(p, line);
     frag.append(p);
     lastWasBreak = false;
   }
