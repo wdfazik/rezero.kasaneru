@@ -926,14 +926,24 @@ a.toc-row:focus-visible { outline-offset: -2px; }
   .menu-toggle { display: block; }
   .site-nav {
     position: fixed;
-    inset: var(--header-h) 0 0 0;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
     z-index: 49;
     display: none;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: 16px var(--gutter);
+    padding: 16px var(--gutter) calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
     background: var(--bg);
+  }
+  html.menu-open .site-header {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   html.menu-open .site-nav { display: flex; animation: toast-in 200ms var(--ease) both; }
   html.menu-open body { overflow: hidden; }
