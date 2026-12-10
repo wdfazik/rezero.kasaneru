@@ -131,19 +131,29 @@ function initHighlight() {
   target.setAttribute('aria-label', target.textContent.trim());
   target.innerHTML = words.map((w) => `<span class="hl" aria-hidden="true">${escapeHTML(w)}</span>`).join(' ');
   const spans = [...target.children];
-  section.classList.add('is-live');
+  const isCompact = () => matchMedia('(max-width: 820px)').matches;
+  const syncLive = () => section.classList.toggle('is-live', !isCompact());
+  syncLive();
 
   let ticking = false;
   const update = () => {
     ticking = false;
     const r = section.getBoundingClientRect();
-    const span = r.height - innerHeight;
-    const p = span > 0 ? Math.min(1, Math.max(0, -r.top / (span * 0.85))) : 1;
+    let p;
+    if (isCompact()) {
+      const start = innerHeight * 0.85;
+      const end = innerHeight * 0.2;
+      p = Math.min(1, Math.max(0, (start - r.top) / (start - end)));
+    } else {
+      const span = r.height - innerHeight;
+      p = span > 0 ? Math.min(1, Math.max(0, -r.top / (span * 0.82))) : 1;
+    }
     const lit = p * spans.length;
     spans.forEach((s, i) => s.style.setProperty('--lit', Math.min(1, Math.max(0, lit - i))));
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  const onResize = () => { syncLive(); onScroll(); };
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
+  addEventListener('resize', onResize);
   update();
 }
