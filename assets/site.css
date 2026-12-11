@@ -477,10 +477,10 @@ button { font: inherit; color: inherit; }
 .toc-row {
   position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto auto 18px;
+  grid-template-columns: 44px minmax(0, 1fr) auto 18px;
   align-items: center;
-  gap: 24px;
-  padding: 26px 20px;
+  gap: 20px;
+  padding: 22px 20px;
   border-top: 1px solid var(--line);
   color: var(--ink);
   text-decoration: none;
@@ -508,12 +508,16 @@ a.toc-row::before {
 }
 
 /* Creative Greed IF phonetic fracture typography (mirroring 重ねル -> カサネル) */
-.tf-word { display: inline; }
+.tf-word {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
 .tf-tail {
   display: inline-flex;
   align-items: baseline;
-  gap: .09em;
-  margin-left: .08em;
+  gap: .08em;
+  margin-left: .06em;
 }
 .tf-glyph {
   display: inline-block;
@@ -523,8 +527,8 @@ a.toc-row::before {
   font-size: .74em;
   letter-spacing: .04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--seal) 48%, var(--ink));
-  opacity: clamp(.58, calc(.90 - var(--i, 0) * .07), .92);
+  color: color-mix(in srgb, var(--seal) 52%, var(--ink));
+  opacity: clamp(.60, calc(.92 - var(--i, 0) * .07), .94);
   transform: translateY(calc((var(--i, 0) - .5) * .03em));
   text-shadow: .06em -.04em 0 color-mix(in srgb, var(--accent) 26%, transparent);
 }
@@ -542,10 +546,11 @@ a.toc-row::before {
   color: var(--muted);
 }
 .toc-row__title {
-  font: 600 clamp(26px, 2.6vw, 34px)/1.1 var(--f-display);
+  font: 600 clamp(20px, 1.9vw, 25px)/1.22 var(--f-display);
+  text-wrap: pretty;
   transition: color var(--m-out) var(--ease);
 }
-.toc-row__jp { font-size: 17px; color: var(--muted); letter-spacing: .08em; }
+.toc-row__jp { font-size: 13px; color: var(--muted); letter-spacing: .06em; margin-top: 2px; }
 .toc-row__meta {
   display: grid;
   justify-items: end;
@@ -718,10 +723,14 @@ a.toc-row:focus-visible { outline-offset: -2px; }
   transform: translateX(-50%);
 }
 .chapter__title {
-  margin-top: 18px;
-  font: 600 clamp(46px, 7vw, 84px)/1 var(--f-display);
-  letter-spacing: -.015em;
+  margin-top: 16px;
+  font: 600 clamp(30px, 4.4vw, 52px)/1.12 var(--f-display);
+  letter-spacing: -.012em;
   text-wrap: balance;
+}
+.chapter__title--long {
+  font-size: clamp(24px, 3.2vw, 38px);
+  line-height: 1.18;
 }
 .chapter__jp {
   margin-top: 14px;
@@ -956,8 +965,7 @@ a.toc-row:focus-visible { outline-offset: -2px; }
 @media (max-width: 1024px) {
   .hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); }
   .hero__facts { gap: 28px; }
-  .toc-row { grid-template-columns: 44px minmax(0, 1fr) auto 18px; }
-  .toc-row__jp { display: none; }
+  .toc-row { grid-template-columns: 40px minmax(0, 1fr) auto 18px; }
 }
 
 @media (max-width: 820px) {
@@ -1032,7 +1040,8 @@ a.toc-row:focus-visible { outline-offset: -2px; }
   }
   .toc-row__num { grid-area: num; align-self: start; padding-top: 4px; }
   .toc-row__main { grid-area: main; }
-  .toc-row__title { font-size: 24px; }
+  .toc-row__title { font-size: 19px; line-height: 1.25; }
+  .toc-row__jp { font-size: 12px; }
   .toc-row__meta { grid-area: meta; display: flex; justify-items: start; gap: 16px; }
   .toc-row .arrow { grid-area: arrow; }
   .toc-row--soon {
