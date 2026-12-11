@@ -28,11 +28,16 @@
         <span class="back-link__short" aria-hidden="true">Главы</span>
       </a>
       <p class="reader-bar__title" id="bar-title" aria-hidden="true"></p>
-      <button class="icon-btn" type="button" data-open-settings aria-label="Настройки чтения">
-        <span aria-hidden="true">Aa</span>
-      </button>
+      <div class="reader-bar__actions">
+        <button class="icon-btn icon-btn--bm" type="button" id="open-bookmarks" aria-label="Закладки в главе" title="Закладки в главе">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2Zm0 15-5-2.18L7 18V5h10v13Z"/></svg>
+          <span class="icon-btn__badge" id="bm-badge" hidden>0</span>
+        </button>
+        <button class="icon-btn" type="button" data-open-settings aria-label="Настройки чтения" title="Настройки чтения">
+          <span aria-hidden="true">Aa</span>
+        </button>
+      </div>
     </div>
-    <div class="reading-progress" aria-hidden="true"><span id="progress-bar"></span></div>
   </header>
 
   <main class="reader">
@@ -53,13 +58,18 @@
     </article>
   </main>
 
-  <div class="toast" id="resume-toast" role="status" hidden>
-    <span id="resume-text">Вы вернулись к месту, где остановились.</span>
-    <button class="toast__btn" type="button" id="resume-restart">С начала</button>
-    <button class="toast__close" type="button" id="resume-close" aria-label="Скрыть уведомление">×</button>
-  </div>
+  <aside class="reader-dock" id="reader-dock" aria-label="Прогресс чтения и разделы" hidden>
+    <div class="reader-dock__track" aria-hidden="true"><span id="progress-bar"></span></div>
+    <div class="wrap reader-dock__row">
+      <button class="dock-btn" type="button" id="dock-top" title="В начало главы" aria-label="В начало главы">↑</button>
+      <div class="dock-sections" id="dock-sections" role="navigation" aria-label="Разделы главы"></div>
+      <button class="dock-back" type="button" id="dock-return" hidden>Назад</button>
+      <span class="dock-status" id="dock-status">0%</span>
+    </div>
+  </aside>
 
   <dialog class="settings" id="settings-dialog" aria-labelledby="settings-title"></dialog>
+  <dialog class="settings bookmarks-dialog" id="bookmarks-dialog" aria-labelledby="bookmarks-title"></dialog>
 
   <script type="module" src="assets/js/reader.js"></script>
 </body>

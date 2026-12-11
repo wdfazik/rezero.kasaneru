@@ -1,11 +1,21 @@
-// Shared helpers: catalog, saved progress, reading preferences, settings dialog, menu.
+// Shared helpers: catalog, progress, bookmarks, reading preferences, settings dialog, menu.
 
-export const WPM = 200; // reading speed for Russian fiction, words per minute
+export const WPM = 200;
 const PREFS_KEY = 'kasaneru:prefs';
 const PROGRESS_KEY = 'kasaneru:progress';
+const BOOKMARKS_KEY = 'kasaneru:bookmarks';
 const LAST_KEY = 'kasaneru:last';
 
-export const DEFAULT_PREFS = { theme: 'night', font: 'serif', size: 19, width: 680, leading: 1.72 };
+export const DEFAULT_PREFS = {
+  theme: 'night',
+  font: 'serif',
+  size: 19,
+  width: 680,
+  leading: 1.60,
+  paraGap: 1.25,
+  justify: false,
+  indent: false,
+};
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -13,7 +23,7 @@ function readJSON(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: keep going */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
 }
 
 /* ---------- words ---------- */
@@ -58,34 +68,111 @@ export function loadCatalog() {
 /* ---------- progress ---------- */
 
 export const getProgress = () => readJSON(PROGRESS_KEY, {});
+
 export function saveProgress(id, pct) {
   const all = getProgress();
   const prev = all[id] || {};
-  all[id] = { pct: Math.round(pct * 1000) / 1000, done: prev.done || pct >= 0.98, at: Date.now() };
+  const clamped = Math.min(1, Math.max(0, pct));
+  all[id] = {
+    pct: Math.round(clamped * 1000) / 1000,
+    done: prev.done || clamped >= 0.98,
+    at: Date.now(),
+  };
   writeJSON(PROGRESS_KEY, all);
   try { localStorage.setItem(LAST_KEY, id); } catch {}
 }
-export function resetProgress(id) {
+
+export function setChapterDone(id, done) {
   const all = getProgress();
-  if (all[id]) { all[id].pct = 0; all[id].at = Date.now(); writeJSON(PROGRESS_KEY, all); }
+  all[id] = { pct: done ? 1 : 0, done: Boolean(done), at: Date.now() };
+  writeJSON(PROGRESS_KEY, all);
 }
+
+export function resetProgress(id, clearDone = false) {
+  const all = getProgress();
+  if (clearDone) {
+    delete all[id];
+  } else if (all[id]) {
+    all[id].pct = 0;
+    all[id].at = Date.now();
+  }
+  writeJSON(PROGRESS_KEY, all);
+}
+
 export const getLast = () => { try { return localStorage.getItem(LAST_KEY); } catch { return null; } };
+
+/* ---------- paragraph bookmarks ---------- */
+
+export const getBookmarks = () => {
+  const raw = readJSON(BOOKMARKS_KEY, []);
+  return Array.isArray(raw) ? raw : [];
+};
+
+export function toggleBookmark(chapterId, chapterTitle, paragraphIndex, paragraphText) {
+  const list = getBookmarks();
+  const idx = list.findIndex((b) => b.chapterId === chapterId && b.paragraphIndex === paragraphIndex);
+  let added = false;
+  if (idx !== -1) {
+    list.splice(idx, 1);
+  } else {
+    const clean = String(paragraphText || '').replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').trim();
+    const snippet = clean.length > 220 ? clean.slice(0, 217).trimEnd() + '…' : clean;
+    list.unshift({
+      chapterId,
+      chapterTitle,
+      paragraphIndex,
+      snippet,
+      at: Date.now(),
+    });
+    added = true;
+  }
+  writeJSON(BOOKMARKS_KEY, list);
+  document.dispatchEvent(new CustomEvent('bookmarks:change', { detail: list }));
+  return added;
+}
+
+export function removeBookmark(chapterId, paragraphIndex) {
+  const list = getBookmarks().filter(
+    (b) => !(b.chapterId === chapterId && b.paragraphIndex === paragraphIndex),
+  );
+  writeJSON(BOOKMARKS_KEY, list);
+  document.dispatchEvent(new CustomEvent('bookmarks:change', { detail: list }));
+  return list;
+}
 
 /* ---------- preferences ---------- */
 
 export function getPrefs() {
   return { ...DEFAULT_PREFS, ...readJSON(PREFS_KEY, {}) };
 }
+
+function resolveTheme(themePref) {
+  if (themePref === 'system') {
+    return matchMedia('(prefers-color-scheme: light)').matches ? 'paper' : 'night';
+  }
+  return themePref || 'night';
+}
+
 export function applyPrefs(p) {
   const root = document.documentElement;
-  root.dataset.theme = p.theme;
+  const resolved = resolveTheme(p.theme);
+  root.dataset.themePref = p.theme;
+  root.dataset.theme = resolved;
   root.dataset.font = p.font;
+  if (p.justify) root.dataset.align = 'justify';
+  else delete root.dataset.align;
+  if (p.indent) root.dataset.indent = 'on';
+  else delete root.dataset.indent;
+
   root.style.setProperty('--read-size', p.size + 'px');
   root.style.setProperty('--read-width', p.width + 'px');
   root.style.setProperty('--read-leading', p.leading);
-  const colors = { night: '#0b0e0d', paper: '#f4f0e6', sepia: '#ebdfc6' };
-  $('meta[name="theme-color"]')?.setAttribute('content', colors[p.theme] || colors.night);
+  root.style.setProperty('--read-para-gap', p.paraGap + 'em');
+
+  const colors = { night: '#0b0e0d', oled: '#000000', paper: '#f4f0e6', sepia: '#ebdfc6' };
+  $('meta[name="theme-color"]')?.setAttribute('content', colors[resolved] || colors.night);
 }
+
 export function setPrefs(patch) {
   const next = { ...getPrefs(), ...patch };
   writeJSON(PREFS_KEY, next);
@@ -95,10 +182,23 @@ export function setPrefs(patch) {
   return next;
 }
 
+// Keep "system" theme reactive if OS appearance changes while the page is open.
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+  const p = getPrefs();
+  if (p.theme === 'system') applyPrefs(p);
+});
+
 /* ---------- settings dialog ---------- */
 
-const THEMES = [['night', 'Ночь'], ['paper', 'Бумага'], ['sepia', 'Сепия']];
+const THEMES = [
+  ['system', 'Авто'],
+  ['night', 'Ночь'],
+  ['oled', 'OLED'],
+  ['paper', 'Бумага'],
+  ['sepia', 'Сепия'],
+];
 const FONTS = [['serif', 'С засечками'], ['sans', 'Без засечек']];
+const ALIGNS = [['left', 'По левому'], ['justify', 'По ширине']];
 
 function segmented(name, label, options, current) {
   return `<fieldset class="seg"><legend>${label}</legend><div class="seg__row">${options
@@ -114,6 +214,7 @@ export function initSettings() {
   const dialog = $('#settings-dialog');
   if (!dialog) return;
   const p = getPrefs();
+  applyPrefs(p);
   dialog.innerHTML = `
     <form method="dialog" class="settings__form">
       <div class="settings__head">
@@ -122,32 +223,58 @@ export function initSettings() {
       </div>
       ${segmented('theme', 'Тема', THEMES, p.theme)}
       ${segmented('font', 'Шрифт текста', FONTS, p.font)}
+      ${segmented('align', 'Выравнивание', ALIGNS, p.justify ? 'justify' : 'left')}
       ${range('size', 'Размер текста', 15, 26, 1, p.size, ' px')}
-      ${range('leading', 'Межстрочный интервал', 1.5, 2.2, 0.05, p.leading, '')}
+      ${range('leading', 'Межстрочный интервал', 1.35, 2.05, 0.05, p.leading, '×')}
+      ${range('paraGap', 'Отступ между абзацами', 0.6, 2.0, 0.05, p.paraGap, '×')}
       ${range('width', 'Ширина колонки', 520, 860, 20, p.width, ' px')}
-      <p class="settings__sample">— Тц! Заткнись! Пасть закрой!</p>
+      <label class="toggle-row">
+        <span>
+          <strong>Красная строка</strong>
+          <small>Отступ первой строки каждого абзаца</small>
+        </span>
+        <input type="checkbox" name="indent" id="indent"${p.indent ? ' checked' : ''}>
+      </label>
+      <div class="settings__sample">
+        <p>Спиной он ловил тяжёлый взгляд, но бой с белой стаей в ночном лесу не утихал ни на секунду.</p>
+        <p class="dialogue">— Тц! Заткнись! Пасть закрой!</p>
+      </div>
       <div class="settings__foot">
-        <button class="btn btn--ghost btn--sm" type="button" data-reset>Сбросить</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-reset>Сбросить стиль</button>
         <button class="btn btn--primary btn--sm" value="close">Готово</button>
       </div>
     </form>`;
 
   const sync = (prefs) => {
-    for (const k of ['size', 'leading', 'width']) {
+    const units = { size: ' px', leading: '×', paraGap: '×', width: ' px' };
+    for (const k of ['size', 'leading', 'paraGap', 'width']) {
       const input = dialog.querySelector(`#${k}`);
+      if (!input) continue;
       input.value = prefs[k];
-      dialog.querySelector(`#${k}-out`).textContent = prefs[k] + (k === 'leading' ? '' : ' px');
+      const val = (k === 'leading' || k === 'paraGap') ? Number(prefs[k]).toFixed(2) : prefs[k];
+      dialog.querySelector(`#${k}-out`).textContent = val + units[k];
     }
     for (const k of ['theme', 'font']) {
       dialog.querySelectorAll(`input[name="${k}"]`).forEach((r) => { r.checked = r.value === prefs[k]; });
     }
+    const alignVal = prefs.justify ? 'justify' : 'left';
+    dialog.querySelectorAll('input[name="align"]').forEach((r) => { r.checked = r.value === alignVal; });
+    const indentEl = dialog.querySelector('#indent');
+    if (indentEl) indentEl.checked = Boolean(prefs.indent);
   };
+  sync(p);
 
   dialog.addEventListener('input', (e) => {
     const t = e.target;
     if (!t.name) return;
-    const value = t.type === 'range' ? Number(t.value) : t.value;
-    sync(setPrefs({ [t.name]: value }));
+    if (t.name === 'align') {
+      sync(setPrefs({ justify: t.value === 'justify' }));
+    } else if (t.name === 'indent') {
+      sync(setPrefs({ indent: t.checked }));
+    } else {
+      const value = t.type === 'range' ? Number(t.value) : t.value;
+      sync(setPrefs({ [t.name]: value }));
+    }
   });
   dialog.querySelector('[data-reset]').addEventListener('click', () => sync(setPrefs({ ...DEFAULT_PREFS })));
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
@@ -186,10 +313,6 @@ export function escapeHTML(s) {
 const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,}))(?=\s|$|[.,!?;:»"])/g;
 const KATAKANA_RE = /([\u30A0-\u30FF]+)/g;
 
-/**
- * Formats chapter titles where words intentionally erode into spaced phonetic letters
- * (mirroring the Greed IF Japanese katakana degradation 重ねル -> カサネル).
- */
 export function formatTitleHTML(title) {
   const src = String(title || '');
   let out = '';
@@ -215,7 +338,29 @@ export function formatTitleHTML(title) {
   return out;
 }
 
-/** Highlights katakana degradation inside Japanese chapter titles (e.g. ル in 重ねル). */
 export function formatJapaneseHTML(jp) {
   return escapeHTML(jp || '').replace(KATAKANA_RE, '<span class="jp-kana">$1</span>');
+}
+
+export function showToast(message, { actionLabel, onAction, duration = 3500 } = {}) {
+  let toast = $('#site-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'site-toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.hidden = true;
+    document.body.append(toast);
+  }
+  clearTimeout(toast._timer);
+  toast.innerHTML = `<span>${escapeHTML(message)}</span>`
+    + (actionLabel ? `<button class="toast__btn" type="button" data-toast-act>${escapeHTML(actionLabel)}</button>` : '')
+    + '<button class="toast__close" type="button" aria-label="Скрыть">×</button>';
+  toast.hidden = false;
+  const hide = () => { toast.hidden = true; };
+  toast.querySelector('.toast__close').onclick = () => { clearTimeout(toast._timer); hide(); };
+  if (actionLabel && onAction) {
+    toast.querySelector('[data-toast-act]').onclick = () => { clearTimeout(toast._timer); hide(); onAction(); };
+  }
+  toast._timer = setTimeout(hide, duration);
 }

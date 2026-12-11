@@ -1,25 +1,56 @@
 import {
-  $, loadCatalog, getProgress, getLast, minutesFor, minutesLabel, plural,
-  escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings, initMenu, reducedMotion,
+  $, loadCatalog, getProgress, setChapterDone, resetProgress, getLast,
+  getBookmarks, removeBookmark, minutesFor, minutesLabel, plural,
+  escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings, initMenu,
+  reducedMotion, showToast,
 } from './common.js';
 
 initMenu();
 initSettings();
 initHighlight();
 
+let catalogData = null;
+let activeFilter = 'all'; // 'all' | 'unread' | 'bookmarks'
+let newestFirst = false;
+let searchQuery = '';
+let openMenuChapterId = null;
+
 loadCatalog()
   .then((catalog) => {
-    renderFacts(catalog);
-    renderContinue(catalog);
-    renderToc(catalog);
+    catalogData = catalog;
+    renderAll();
   })
   .catch(() => {
     $('#toc').innerHTML = `<p class="toc__empty">Не удалось загрузить оглавление. Обновите страницу —
       или откройте пролог напрямую: <a class="link" href="chapter.html?id=prologue-01">«Щит Святилища»</a>.</p>`;
   });
 
+document.addEventListener('bookmarks:change', () => {
+  if (catalogData) renderTocAndControls();
+});
+
+document.addEventListener('click', (e) => {
+  if (openMenuChapterId && !e.target.closest('.toc-menu-wrap')) {
+    openMenuChapterId = null;
+    if (catalogData) renderToc();
+  }
+});
+
 const pad = (n) => String(n).padStart(2, '0');
-const chapterUrl = (id) => `chapter.html?id=${encodeURIComponent(id)}`;
+const BM_ICON_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2Z"/></svg>';
+const chapterUrl = (id, pIdx = -1) =>
+  `chapter.html?id=${encodeURIComponent(id)}` + (pIdx >= 0 ? `&p=${pIdx}` : '');
+
+function renderAll() {
+  renderFacts(catalogData);
+  renderContinue(catalogData);
+  renderTocAndControls();
+}
+
+function renderTocAndControls() {
+  renderControls();
+  renderToc();
+}
 
 function renderFacts({ chapters }) {
   const prologues = chapters.filter((c) => c.isPrologue).length;
@@ -39,7 +70,7 @@ function renderFacts({ chapters }) {
   if (latest) latestEl.innerHTML = formatTitleHTML(latest.title);
   else latestEl.textContent = '—';
   $('#contents-meta').textContent =
-    `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс сохраняется в этом браузере.`;
+    `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс и закладки сохраняются в этом браузере.`;
 }
 
 function renderContinue({ chapters }) {
@@ -69,30 +100,142 @@ function renderContinue({ chapters }) {
     }
   }
   btn.href = chapterUrl(chapters[0].id);
+  label.textContent = 'Начать чтение';
 }
 
 function statusOf(p) {
-  if (!p) return { cls: 'new', text: 'Не начата', pct: 0 };
-  if (p.done && p.pct < 0.02) return { cls: 'done', text: 'Прочитана', pct: 1 };
-  if (p.done || p.pct >= 0.98) return { cls: 'done', text: 'Прочитана', pct: 1 };
-  if (p.pct > 0.02) return { cls: 'reading', text: `Прочитано ${Math.round(p.pct * 100)}%`, pct: p.pct };
-  return { cls: 'new', text: 'Не начата', pct: 0 };
+  if (!p) return { cls: 'new', text: 'Не начата', pct: 0, done: false };
+  if (p.done || p.pct >= 0.98) return { cls: 'done', text: 'Прочитана', pct: 1, done: true };
+  if (p.pct > 0.02) return { cls: 'reading', text: `Прочитано ${Math.round(p.pct * 100)}%`, pct: p.pct, done: false };
+  return { cls: 'new', text: 'Не начата', pct: 0, done: false };
 }
 
-function renderToc({ chapters, upcoming }) {
+function renderControls() {
+  const el = $('#toc-controls');
+  if (!el || !catalogData) return;
+  const bmCount = getBookmarks().length;
+  const chaptersCount = catalogData.chapters.length;
+
+  el.innerHTML = `
+    <div class="toc-chips" role="tablist" aria-label="Фильтр оглавления">
+      <button class="chip${activeFilter === 'all' ? ' is-active' : ''}" type="button" data-filter="all">Все</button>
+      <button class="chip${activeFilter === 'unread' ? ' is-active' : ''}" type="button" data-filter="unread">Непрочитанные</button>
+      <button class="chip${activeFilter === 'bookmarks' ? ' is-active' : ''}" type="button" data-filter="bookmarks">Закладки${bmCount ? ` (${bmCount})` : ''}</button>
+      ${activeFilter !== 'bookmarks' && chaptersCount > 1
+        ? `<button class="chip chip--sort" type="button" data-sort title="Изменить порядок глав">${newestFirst ? '↓ Сначала новые' : '↑ По порядку'}</button>`
+        : ''}
+    </div>
+    <label class="toc-search">
+      <span class="sr-only">Поиск по главам и закладкам</span>
+      <input type="search" id="toc-search-input" placeholder="Поиск по главам и закладкам…" value="${escapeHTML(searchQuery)}">
+    </label>`;
+
+  el.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter;
+      openMenuChapterId = null;
+      renderTocAndControls();
+    });
+  });
+
+  el.querySelector('[data-sort]')?.addEventListener('click', () => {
+    newestFirst = !newestFirst;
+    renderTocAndControls();
+  });
+
+  const input = $('#toc-search-input', el);
+  input?.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderToc();
+  });
+}
+
+function renderToc() {
+  if (!catalogData) return;
+  const { chapters, upcoming } = catalogData;
   const progress = getProgress();
+  const bookmarks = getBookmarks();
+  const q = searchQuery.trim().toLowerCase();
+
+  if (activeFilter === 'bookmarks') {
+    const filtered = q
+      ? bookmarks.filter((b) =>
+        b.snippet.toLowerCase().includes(q) || b.chapterTitle.toLowerCase().includes(q))
+      : bookmarks;
+
+    if (!filtered.length) {
+      $('#toc').innerHTML = `<p class="toc__empty">${q
+        ? `По запросу «${escapeHTML(searchQuery.trim())}» закладок не найдено.`
+        : 'Закладок пока нет. В любой главе сделайте двойной клик (или долгое нажатие) по абзацу — он красиво выделится и появится здесь.'}</p>`;
+      return;
+    }
+
+    $('#toc').innerHTML = `<ol class="bm-list">${filtered.map((b) => `
+      <li class="bm-card">
+        <div class="bm-card__head">
+          <a class="bm-card__link" href="${chapterUrl(b.chapterId, b.paragraphIndex)}">
+            <span class="bm-card__tag">${BM_ICON_SVG}<span>${escapeHTML(b.chapterTitle)} · абз. ${b.paragraphIndex + 1}</span></span>
+          </a>
+          <div class="bm-card__actions">
+            <button class="bm-icon-btn" type="button" data-copy-bm title="Скопировать цитату" aria-label="Скопировать цитату">Копировать</button>
+            <button class="bm-icon-btn" type="button" data-del-bm data-ch="${escapeHTML(b.chapterId)}" data-p="${b.paragraphIndex}" title="Удалить закладку" aria-label="Удалить закладку">×</button>
+          </div>
+        </div>
+        <a class="bm-card__quote" href="${chapterUrl(b.chapterId, b.paragraphIndex)}">${escapeHTML(b.snippet)}</a>
+      </li>`).join('')}</ol>`;
+
+    $('#toc').querySelectorAll('[data-copy-bm]').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(filtered[i].snippet);
+        showToast('Цитата скопирована');
+      });
+    });
+    $('#toc').querySelectorAll('[data-del-bm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        removeBookmark(btn.dataset.ch, Number(btn.dataset.p));
+        showToast('Закладка удалена');
+      });
+    });
+    return;
+  }
+
   if (!chapters.length) {
     $('#toc').innerHTML = '<p class="toc__empty">Главы скоро появятся.</p>';
     return;
   }
 
-  const numberedCount = chapters.filter((c) => !c.isPrologue).length;
-  const rows = chapters.map((ch) => {
+  const bmCountByChapter = new Map();
+  for (const b of bookmarks) {
+    bmCountByChapter.set(b.chapterId, (bmCountByChapter.get(b.chapterId) || 0) + 1);
+  }
+
+  let list = chapters.filter((ch) => {
     const st = statusOf(progress[ch.id]);
+    if (activeFilter === 'unread' && st.done) return false;
+    if (q) {
+      const hay = `${ch.title} ${ch.label || ''} ${ch.japanese || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if (newestFirst) list = [...list].reverse();
+
+  if (!list.length) {
+    $('#toc').innerHTML = `<p class="toc__empty">${q
+      ? `По запросу «${escapeHTML(searchQuery.trim())}» глав не найдено.`
+      : 'Все доступные главы уже прочитаны.'}</p>`;
+    return;
+  }
+
+  const numberedCount = chapters.filter((c) => !c.isPrologue).length;
+  const rows = list.map((ch) => {
+    const st = statusOf(progress[ch.id]);
+    const bmCount = bmCountByChapter.get(ch.id) || 0;
+    const isMenuOpen = openMenuChapterId === ch.id;
     const numMarkup = ch.isPrologue
       ? '<span class="toc-row__num toc-row__num--prologue" aria-label="Пролог">◇</span>'
       : `<span class="toc-row__num">${pad(ch.number)}</span>`;
-    return `<li>
+    return `<li class="toc-item">
       <a class="toc-row toc-row--${st.cls}${ch.isPrologue ? ' toc-row--prologue' : ''}" href="${chapterUrl(ch.id)}">
         ${numMarkup}
         <span class="toc-row__main">
@@ -102,15 +245,22 @@ function renderToc({ chapters, upcoming }) {
         </span>
         <span class="toc-row__meta">
           <span>${minutesLabel(minutesFor(ch.words || 0))}</span>
-          <span class="toc-row__status">${st.text}</span>
+          <span class="toc-row__status">${st.text}${bmCount ? ` · ${BM_ICON_SVG} ${bmCount}` : ''}</span>
         </span>
         <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
-        <span class="toc-row__bar" style="--p:${st.pct}" aria-hidden="true"></span>
+        <span class="toc-row__bar" style="--p:${!st.done && st.pct > 0.02 ? st.pct : 0}" aria-hidden="true"></span>
       </a>
+      <div class="toc-menu-wrap">
+        <button class="toc-more-btn" type="button" data-more="${escapeHTML(ch.id)}" aria-label="Действия с главой «${escapeHTML(ch.title)}»" aria-expanded="${isMenuOpen}">⋮</button>
+        ${isMenuOpen ? `<div class="toc-popover" role="menu">
+          <button type="button" role="menuitem" data-act="toggle-done" data-ch="${escapeHTML(ch.id)}">${st.done ? 'Снять отметку «Прочитана»' : 'Отметить прочитанной'}</button>
+          ${st.pct > 0 || st.done ? `<button type="button" role="menuitem" data-act="reset" data-ch="${escapeHTML(ch.id)}">Сбросить прогресс</button>` : ''}
+        </div>` : ''}
+      </div>
     </li>`;
   }).join('');
 
-  const soon = upcoming
+  const soon = upcoming && !q && activeFilter === 'all'
     ? `<li class="toc-row toc-row--soon" aria-label="${escapeHTML(upcoming)}">
         <span class="toc-row__num">${pad(numberedCount + 1)}</span>
         <span class="toc-row__main"><span class="toc-row__label">Скоро</span><span class="toc-row__title">${escapeHTML(upcoming)}</span></span>
@@ -118,6 +268,34 @@ function renderToc({ chapters, upcoming }) {
     : '';
 
   $('#toc').innerHTML = `<ol class="toc__list">${rows}${soon}</ol>`;
+
+  $('#toc').querySelectorAll('[data-more]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.more;
+      openMenuChapterId = openMenuChapterId === id ? null : id;
+      renderToc();
+    });
+  });
+
+  $('#toc').querySelectorAll('[data-act]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.ch;
+      const act = btn.dataset.act;
+      const st = statusOf(getProgress()[id]);
+      if (act === 'toggle-done') {
+        setChapterDone(id, !st.done);
+        showToast(!st.done ? 'Глава отмечена прочитанной' : 'Отметка «Прочитана» снята');
+      } else if (act === 'reset') {
+        resetProgress(id, true);
+        showToast('Прогресс главы сброшен');
+      }
+      openMenuChapterId = null;
+      renderContinue(catalogData);
+      renderToc();
+    });
+  });
 }
 
 /* The page's one scroll moment: the statement in "О проекте" lights up word by
