@@ -64,7 +64,9 @@ function render(ch, catalog) {
 
   const label = ch.label || ch.subtitle || (ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`);
   $('#chapter-eyebrow').textContent = label;
-  $('#chapter-title').innerHTML = formatTitleHTML(ch.title);
+  const titleEl = $('#chapter-title');
+  titleEl.innerHTML = formatTitleHTML(ch.title);
+  titleEl.classList.toggle('chapter__title--long', (ch.title || '').length > 26);
   $('#chapter-jp').innerHTML = formatJapaneseHTML(ch.japanese || '');
 
   const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;

@@ -98,8 +98,8 @@ function renderToc({ chapters, upcoming }) {
         <span class="toc-row__main">
           <span class="toc-row__label">${escapeHTML(ch.label || '')}</span>
           <span class="toc-row__title">${formatTitleHTML(ch.title)}</span>
+          ${ch.japanese ? `<span class="toc-row__jp" lang="ja">${formatJapaneseHTML(ch.japanese)}</span>` : ''}
         </span>
-        <span class="toc-row__jp" lang="ja">${formatJapaneseHTML(ch.japanese || '')}</span>
         <span class="toc-row__meta">
           <span>${minutesLabel(minutesFor(ch.words || 0))}</span>
           <span class="toc-row__status">${st.text}</span>
