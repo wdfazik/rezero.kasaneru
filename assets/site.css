@@ -517,8 +517,8 @@ a.toc-row::before {
   display: inline-flex;
   align-items: baseline;
   gap: .08em;
-  margin-left: .06em;
 }
+.tf-stem + .tf-tail { margin-left: .06em; }
 .tf-glyph {
   display: inline-block;
   font-family: var(--f-ui);
@@ -528,15 +528,48 @@ a.toc-row::before {
   letter-spacing: .04em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--seal) 52%, var(--ink));
-  opacity: clamp(.60, calc(.92 - var(--i, 0) * .07), .94);
-  transform: translateY(calc((var(--i, 0) - .5) * .03em));
+  --base-op: clamp(.56, calc(.92 - var(--i, 0) * .045), .94);
+  opacity: var(--base-op);
+  transform: translateY(var(--dy, 0em));
   text-shadow: .06em -.04em 0 color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .jp-kana {
+  display: inline-block;
   color: var(--seal);
   font-family: var(--f-ui);
   font-weight: 600;
-  text-shadow: 0 0 14px color-mix(in srgb, var(--seal) 32%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--seal) 28%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tf-glyph {
+    animation: tf-echo 5.8s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.55s);
+  }
+  .jp-kana {
+    animation: jp-echo 6.4s ease-in-out infinite;
+  }
+}
+@keyframes tf-echo {
+  0%, 100% {
+    opacity: var(--base-op);
+    transform: translateY(var(--dy, 0em));
+    text-shadow: .06em -.04em 0 color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  50% {
+    opacity: calc(var(--base-op) - .14);
+    transform: translateY(calc(var(--dy, 0em) - .022em));
+    text-shadow: -.05em .03em 0 color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}
+@keyframes jp-echo {
+  0%, 100% {
+    opacity: .96;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--seal) 24%, transparent);
+  }
+  50% {
+    opacity: .72;
+    text-shadow: 0 0 16px color-mix(in srgb, var(--seal) 42%, transparent);
+  }
 }
 .toc-row__main { display: grid; gap: 6px; min-width: 0; }
 .toc-row__label {

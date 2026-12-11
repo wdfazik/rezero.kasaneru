@@ -201,7 +201,10 @@ export function formatTitleHTML(title) {
     const letters = tailRaw.trim().split(/\s+/).filter(Boolean);
     const spoken = stem + letters.join('');
     const glyphs = letters
-      .map((ch, i) => `<span class="tf-glyph" style="--i:${i}">${escapeHTML(ch)}</span>`)
+      .map((ch, i) => {
+        const dy = ((i % 2 === 0 ? -1 : 1) * (0.025 + (i % 3) * 0.01)).toFixed(3);
+        return `<span class="tf-glyph" style="--i:${i};--dy:${dy}em">${escapeHTML(ch)}</span>`;
+      })
       .join('');
     out += `<span class="tf-word" aria-label="${escapeHTML(spoken)}">`
       + (stem ? `<span class="tf-stem">${escapeHTML(stem)}</span>` : '')
