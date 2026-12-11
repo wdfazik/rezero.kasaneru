@@ -1,6 +1,6 @@
 import {
   $, loadCatalog, getProgress, saveProgress, resetProgress, minutesFor, minutesLabel,
-  formatNumber, plural, escapeHTML, initSettings,
+  formatNumber, plural, escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings,
 } from './common.js';
 
 initSettings();
@@ -54,7 +54,6 @@ function countWords(lines) {
 }
 
 function render(ch, catalog) {
-  const arc = catalog.arcs.find((a) => a.id === ch.arc);
   const lines = extractLines(ch);
   const words = ch.words || countWords(lines);
   const min = minutesFor(words);
@@ -63,15 +62,15 @@ function render(ch, catalog) {
   $('meta[name="description"]').setAttribute('content', `${ch.label || ''} «${ch.title}» — Kasaneru, альтернативная история Жадности по Re:Zero.`);
   $('meta[property="og:title"]').setAttribute('content', `«${ch.title}» — Kasaneru`);
 
-  // "Пролог · Пролог первый" reads twice: drop the arc when the label already names it.
-  const label = ch.label || '';
-  const arcTitle = arc?.title && !label.toLowerCase().startsWith(arc.title.toLowerCase()) ? arc.title : '';
-  $('#chapter-eyebrow').textContent = [arcTitle, label].filter(Boolean).join(' · ') || 'Глава';
-  $('#chapter-title').textContent = ch.title;
-  $('#chapter-jp').textContent = ch.japanese || '';
+  const label = ch.label || ch.subtitle || (ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`);
+  $('#chapter-eyebrow').textContent = label;
+  $('#chapter-title').innerHTML = formatTitleHTML(ch.title);
+  $('#chapter-jp').innerHTML = formatJapaneseHTML(ch.japanese || '');
+
+  const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;
   $('#chapter-meta').textContent =
-    `Глава ${ch.index + 1} из ${catalog.chapters.length} · ${minutesLabel(min)} · ${formatNumber(words)} ${plural(words, 'слово', 'слова', 'слов')}`;
-  $('#bar-title').textContent = ch.title;
+    `${kindPrefix} · ${minutesLabel(min)} · ${formatNumber(words)} ${plural(words, 'слово', 'слова', 'слов')}`;
+  $('#bar-title').innerHTML = formatTitleHTML(ch.title);
 
   body.replaceChildren(renderLines(lines));
   renderPager(ch, catalog);
@@ -152,10 +151,11 @@ function renderLines(lines) {
 }
 
 function pagerCard(ch, dir) {
-  const label = dir === 'prev' ? 'Предыдущая глава' : 'Следующая глава';
+  const label = dir === 'prev' ? 'Предыдущая' : 'Следующая';
+  const sub = ch.isPrologue ? `${label} · Пролог` : `${label} · Глава ${ch.number}`;
   return `<a class="pager__card pager__card--${dir}" href="${chapterUrl(ch.id)}" rel="${dir}">
-    <span class="pager__dir">${label}</span>
-    <span class="pager__title">${escapeHTML(ch.title)}</span>
+    <span class="pager__dir">${sub}</span>
+    <span class="pager__title">${formatTitleHTML(ch.title)}</span>
     <svg class="arrow${dir === 'prev' ? ' arrow--back' : ''}" viewBox="0 0 20 20" aria-hidden="true"><path d="${dir === 'prev' ? 'M16 10H5m4-4-4 4 4 4' : 'M4 10h11m-4-4 4 4-4 4'}"/></svg>
   </a>`;
 }

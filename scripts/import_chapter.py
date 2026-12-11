@@ -245,35 +245,50 @@ def count_words(paragraphs: list[str]) -> int:
 
 def load_catalog(index_path: Path) -> dict:
     if index_path.is_file():
-        return json.loads(index_path.read_text(encoding="utf-8"))
-    return {"arcs": [], "chapters": []}
+        data = json.loads(index_path.read_text(encoding="utf-8"))
+        data.pop("arcs", None)
+        return data
+    return {"chapters": []}
+
+
+def infer_kind(chapter_id: str, label: str) -> str:
+    low_id = chapter_id.lower()
+    low_label = label.lower()
+    if low_id.startswith("prologue") or low_label.startswith("пролог"):
+        return "prologue"
+    return "chapter"
+
+
+def renumber_chapters(chapters: list[dict]) -> None:
+    num = 0
+    for ch in chapters:
+        ch.pop("arc", None)
+        kind = ch.get("kind") or infer_kind(ch.get("id", ""), ch.get("label", ""))
+        ch["kind"] = kind
+        if kind == "prologue":
+            ch.pop("number", None)
+        else:
+            num += 1
+            ch["number"] = num
 
 
 def upsert_catalog(
     catalog: dict,
     *,
     chapter_id: str,
-    arc_id: str,
-    arc_title: str | None,
-    arc_jp: str | None,
+    kind: str,
     label: str,
     title: str,
     japanese: str,
     words: int,
     position: int | None,
 ) -> tuple[dict, str]:
-    arcs: list[dict] = catalog.setdefault("arcs", [])
+    catalog.pop("arcs", None)
     chapters: list[dict] = catalog.setdefault("chapters", [])
 
-    if not any(a.get("id") == arc_id for a in arcs):
-        arc_entry: dict[str, str] = {"id": arc_id, "title": arc_title or arc_id}
-        if arc_jp:
-            arc_entry["japanese"] = arc_jp
-        arcs.append(arc_entry)
-
-    entry = {
+    entry: dict = {
         "id": chapter_id,
-        "arc": arc_id,
+        "kind": kind,
         "label": label,
         "title": title,
         "japanese": japanese,
@@ -284,13 +299,16 @@ def upsert_catalog(
     existing_idx = next((i for i, c in enumerate(chapters) if c.get("id") == chapter_id), -1)
     if existing_idx != -1:
         chapters[existing_idx] = entry
-        return catalog, "updated"
-
-    if position is not None and 1 <= position <= len(chapters) + 1:
+        action = "updated"
+    elif position is not None and 1 <= position <= len(chapters) + 1:
         chapters.insert(position - 1, entry)
+        action = "added"
     else:
         chapters.append(entry)
-    return catalog, "added"
+        action = "added"
+
+    renumber_chapters(chapters)
+    return catalog, action
 
 
 def prompt_if_empty(prompt_text: str, default: str) -> str:
@@ -317,9 +335,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", help="Название главы (например, «Щит Святилища»)")
     parser.add_argument("--label", "--subtitle", dest="label", help="Подзаголовок / номер (например, «Пролог второй»)")
     parser.add_argument("--jp", "--japanese", dest="japanese", help="Японское название (например, 聖域の盾)")
-    parser.add_argument("--arc", help="ID арки (по умолчанию — последняя арка в index.json)")
-    parser.add_argument("--arc-title", help="Название новой арки, если её ещё нет в index.json")
-    parser.add_argument("--arc-jp", help="Японское название новой арки")
+    parser.add_argument(
+        "--kind",
+        choices=("prologue", "chapter"),
+        help="Тип записи: prologue (без номера) или chapter (нумеруется с 1); по умолчанию определяется автоматически",
+    )
     parser.add_argument("--position", type=int, help="Позиция в оглавлении (начиная с 1); по умолчанию — в конец")
     parser.add_argument("--keep-header", action="store_true", help="Не вырезать строки до первого разделителя × × ×")
     parser.add_argument("-i", "--interactive", action="store_true", help="Подтвердить/уточнить метаданные в консоли")
@@ -338,20 +358,19 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     catalog = load_catalog(index_path)
-    default_arc = (catalog.get("arcs") or [{"id": "prologue"}])[-1]["id"]
 
     chapter_id = args.chapter_id or slugify(args.docx.stem)
     title = args.title or detected.get("title") or args.docx.stem
     label = args.label if args.label is not None else detected.get("subtitle", "")
     japanese = args.japanese if args.japanese is not None else detected.get("japanese", "")
-    arc_id = args.arc or default_arc
+    kind = args.kind or infer_kind(chapter_id, label)
 
     if args.interactive:
         chapter_id = prompt_if_empty("ID главы", chapter_id)
         title = prompt_if_empty("Название главы", title)
         label = prompt_if_empty("Подзаголовок (label)", label)
         japanese = prompt_if_empty("Японское название", japanese)
-        arc_id = prompt_if_empty("ID арки", arc_id)
+        kind = prompt_if_empty("Тип (prologue / chapter)", kind)
 
     words = count_words(paragraphs)
     chapter_payload = {
@@ -366,9 +385,7 @@ def main(argv: list[str] | None = None) -> int:
     catalog, action = upsert_catalog(
         catalog,
         chapter_id=chapter_id,
-        arc_id=arc_id,
-        arc_title=args.arc_title,
-        arc_jp=args.arc_jp,
+        kind=kind,
         label=label,
         title=title,
         japanese=japanese,
@@ -378,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         print(f"[dry-run] Файл главы: {chapter_path}")
-        print(f"[dry-run] ID: {chapter_id} | Арка: {arc_id} | Статус в index.json: {action}")
+        print(f"[dry-run] ID: {chapter_id} | Тип: {kind} | Статус в index.json: {action}")
         print(f"[dry-run] Заголовок: {title!r} | Подзаголовок: {label!r} | JP: {japanese!r}")
         print(f"[dry-run] Абзацев: {len(paragraphs)} | Слов: {words}")
         print(f"[dry-run] Первый абзац: {paragraphs[0][:100]}")

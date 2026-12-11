@@ -30,12 +30,26 @@ export const formatNumber = (n) => n.toLocaleString('ru-RU');
 
 /* ---------- catalog ---------- */
 
+export function isPrologue(ch) {
+  return ch?.kind === 'prologue' || /^prologue/i.test(ch?.id || '') || /^пролог/i.test(ch?.label || '');
+}
+
 let catalogPromise;
 export function loadCatalog() {
   catalogPromise ??= fetch('data/chapters/index.json', { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((data) => {
-      data.chapters.forEach((ch, i) => { ch.index = i; });
+      let num = 0;
+      (data.chapters || []).forEach((ch, i) => {
+        ch.index = i;
+        ch.isPrologue = isPrologue(ch);
+        if (ch.isPrologue) {
+          ch.number = null;
+        } else {
+          num += 1;
+          ch.number = ch.number || num;
+        }
+      });
       return data;
     });
   return catalogPromise;
@@ -167,4 +181,38 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 
 export function escapeHTML(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,}))(?=\s|$|[.,!?;:»"])/g;
+const KATAKANA_RE = /([\u30A0-\u30FF]+)/g;
+
+/**
+ * Formats chapter titles where words intentionally erode into spaced phonetic letters
+ * (mirroring the Greed IF Japanese katakana degradation 重ねル -> カサネル).
+ */
+export function formatTitleHTML(title) {
+  const src = String(title || '');
+  let out = '';
+  let last = 0;
+  for (const m of src.matchAll(FRACTURE_RE)) {
+    if (m.index > last) out += escapeHTML(src.slice(last, m.index));
+    const stem = m[1] || '';
+    const tailRaw = m[2] || m[3] || '';
+    const letters = tailRaw.trim().split(/\s+/).filter(Boolean);
+    const spoken = stem + letters.join('');
+    const glyphs = letters
+      .map((ch, i) => `<span class="tf-glyph" style="--i:${i}">${escapeHTML(ch)}</span>`)
+      .join('');
+    out += `<span class="tf-word" aria-label="${escapeHTML(spoken)}">`
+      + (stem ? `<span class="tf-stem">${escapeHTML(stem)}</span>` : '')
+      + `<span class="tf-tail" aria-hidden="true">${glyphs}</span></span>`;
+    last = m.index + m[0].length;
+  }
+  if (last < src.length) out += escapeHTML(src.slice(last));
+  return out;
+}
+
+/** Highlights katakana degradation inside Japanese chapter titles (e.g. ル in 重ねル). */
+export function formatJapaneseHTML(jp) {
+  return escapeHTML(jp || '').replace(KATAKANA_RE, '<span class="jp-kana">$1</span>');
 }

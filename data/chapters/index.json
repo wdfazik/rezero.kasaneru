@@ -1,15 +1,8 @@
 {
-  "arcs": [
-    {
-      "id": "prologue",
-      "title": "Пролог",
-      "japanese": "序章"
-    }
-  ],
   "chapters": [
     {
       "id": "prologue-01",
-      "arc": "prologue",
+      "kind": "prologue",
       "label": "Пролог первый",
       "title": "Щит Святилища",
       "japanese": "聖域の盾",
@@ -18,7 +11,8 @@
     },
     {
       "id": "chapter-01",
-      "arc": "prologue",
+      "kind": "chapter",
+      "number": 1,
       "label": "Глава первая",
       "title": "Повторя т ь жизнь с Ведьмой в альтернативном мире",
       "japanese": "魔女と重ねル異世界生活",

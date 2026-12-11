@@ -1,6 +1,6 @@
 import {
   $, loadCatalog, getProgress, getLast, minutesFor, minutesLabel, plural,
-  escapeHTML, initSettings, initMenu, reducedMotion,
+  escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings, initMenu, reducedMotion,
 } from './common.js';
 
 initMenu();
@@ -22,15 +22,24 @@ const pad = (n) => String(n).padStart(2, '0');
 const chapterUrl = (id) => `chapter.html?id=${encodeURIComponent(id)}`;
 
 function renderFacts({ chapters }) {
-  const n = chapters.length;
+  const prologues = chapters.filter((c) => c.isPrologue).length;
+  const mainChapters = chapters.length - prologues;
   const words = chapters.reduce((s, c) => s + (c.words || 0), 0);
-  const latest = chapters[n - 1];
+  const latest = chapters[chapters.length - 1];
   const facts = $('#hero-facts');
-  facts.querySelector('[data-fact="chapters"]').textContent = `${n} ${plural(n, 'глава', 'главы', 'глав')}`;
+
+  const countParts = [];
+  if (prologues) countParts.push(`${prologues} ${plural(prologues, 'пролог', 'пролога', 'прологов')}`);
+  if (mainChapters) countParts.push(`${mainChapters} ${plural(mainChapters, 'глава', 'главы', 'глав')}`);
+  const countText = countParts.join(' и ') || '0 глав';
+
+  facts.querySelector('[data-fact="chapters"]').textContent = countText;
   facts.querySelector('[data-fact="minutes"]').textContent = `≈ ${minutesLabel(minutesFor(words))}`;
-  facts.querySelector('[data-fact="latest"]').textContent = latest ? latest.title : '—';
+  const latestEl = facts.querySelector('[data-fact="latest"]');
+  if (latest) latestEl.innerHTML = formatTitleHTML(latest.title);
+  else latestEl.textContent = '—';
   $('#contents-meta').textContent =
-    `${n} ${plural(n, 'глава', 'главы', 'глав')} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс сохраняется в этом браузере.`;
+    `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс сохраняется в этом браузере.`;
 }
 
 function renderContinue({ chapters }) {
@@ -70,54 +79,45 @@ function statusOf(p) {
   return { cls: 'new', text: 'Не начата', pct: 0 };
 }
 
-function renderToc({ arcs, chapters, upcoming }) {
+function renderToc({ chapters, upcoming }) {
   const progress = getProgress();
-  const arcMap = new Map(arcs.map((a) => [a.id, { ...a, items: [] }]));
-  for (const ch of chapters) {
-    if (!arcMap.has(ch.arc)) arcMap.set(ch.arc, { id: ch.arc, title: ch.arc, items: [] });
-    arcMap.get(ch.arc).items.push(ch);
+  if (!chapters.length) {
+    $('#toc').innerHTML = '<p class="toc__empty">Главы скоро появятся.</p>';
+    return;
   }
-  const groups = [...arcMap.values()].filter((g) => g.items.length);
-  const lastGroup = groups[groups.length - 1];
 
-  const html = groups.map((g) => {
-    const n = g.items.length;
-    const rows = g.items.map((ch) => {
-      const st = statusOf(progress[ch.id]);
-      return `<li>
-        <a class="toc-row toc-row--${st.cls}" href="${chapterUrl(ch.id)}">
-          <span class="toc-row__num">${pad(ch.index + 1)}</span>
-          <span class="toc-row__main">
-            <span class="toc-row__label">${escapeHTML(ch.label || '')}</span>
-            <span class="toc-row__title">${escapeHTML(ch.title)}</span>
-          </span>
-          <span class="toc-row__jp" lang="ja">${escapeHTML(ch.japanese || '')}</span>
-          <span class="toc-row__meta">
-            <span>${minutesLabel(minutesFor(ch.words || 0))}</span>
-            <span class="toc-row__status">${st.text}</span>
-          </span>
-          <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
-          <span class="toc-row__bar" style="--p:${st.pct}" aria-hidden="true"></span>
-        </a>
-      </li>`;
-    }).join('');
-    const soon = g === lastGroup && upcoming
-      ? `<li class="toc-row toc-row--soon" aria-label="${escapeHTML(upcoming)}">
-          <span class="toc-row__num">${pad(chapters.length + 1)}</span>
-          <span class="toc-row__main"><span class="toc-row__label">Скоро</span><span class="toc-row__title">${escapeHTML(upcoming)}</span></span>
-        </li>`
-      : '';
-    return `<section class="toc__arc" aria-labelledby="arc-${g.id}">
-      <div class="toc__arc-head">
-        <h3 id="arc-${g.id}">${escapeHTML(g.title)}</h3>
-        ${g.japanese ? `<span class="toc__arc-jp" lang="ja">${escapeHTML(g.japanese)}</span>` : ''}
-        <span class="toc__arc-count">${n} ${plural(n, 'глава', 'главы', 'глав')}</span>
-      </div>
-      <ol class="toc__list">${rows}${soon}</ol>
-    </section>`;
+  const numberedCount = chapters.filter((c) => !c.isPrologue).length;
+  const rows = chapters.map((ch) => {
+    const st = statusOf(progress[ch.id]);
+    const numMarkup = ch.isPrologue
+      ? '<span class="toc-row__num toc-row__num--prologue" aria-label="Пролог">◇</span>'
+      : `<span class="toc-row__num">${pad(ch.number)}</span>`;
+    return `<li>
+      <a class="toc-row toc-row--${st.cls}${ch.isPrologue ? ' toc-row--prologue' : ''}" href="${chapterUrl(ch.id)}">
+        ${numMarkup}
+        <span class="toc-row__main">
+          <span class="toc-row__label">${escapeHTML(ch.label || '')}</span>
+          <span class="toc-row__title">${formatTitleHTML(ch.title)}</span>
+        </span>
+        <span class="toc-row__jp" lang="ja">${formatJapaneseHTML(ch.japanese || '')}</span>
+        <span class="toc-row__meta">
+          <span>${minutesLabel(minutesFor(ch.words || 0))}</span>
+          <span class="toc-row__status">${st.text}</span>
+        </span>
+        <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+        <span class="toc-row__bar" style="--p:${st.pct}" aria-hidden="true"></span>
+      </a>
+    </li>`;
   }).join('');
 
-  $('#toc').innerHTML = html || '<p class="toc__empty">Главы скоро появятся.</p>';
+  const soon = upcoming
+    ? `<li class="toc-row toc-row--soon" aria-label="${escapeHTML(upcoming)}">
+        <span class="toc-row__num">${pad(numberedCount + 1)}</span>
+        <span class="toc-row__main"><span class="toc-row__label">Скоро</span><span class="toc-row__title">${escapeHTML(upcoming)}</span></span>
+      </li>`
+    : '';
+
+  $('#toc').innerHTML = `<ol class="toc__list">${rows}${soon}</ol>`;
 }
 
 /* The page's one scroll moment: the statement in "О проекте" lights up word by

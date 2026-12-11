@@ -501,6 +501,39 @@ a.toc-row::before {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+.toc-row__num--prologue {
+  font-size: 16px;
+  color: var(--accent);
+  opacity: .75;
+}
+
+/* Creative Greed IF phonetic fracture typography (mirroring 重ねル -> カサネル) */
+.tf-word { display: inline; }
+.tf-tail {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .09em;
+  margin-left: .08em;
+}
+.tf-glyph {
+  display: inline-block;
+  font-family: var(--f-ui);
+  font-style: normal;
+  font-weight: 500;
+  font-size: .74em;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--seal) 48%, var(--ink));
+  opacity: clamp(.58, calc(.90 - var(--i, 0) * .07), .92);
+  transform: translateY(calc((var(--i, 0) - .5) * .03em));
+  text-shadow: .06em -.04em 0 color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.jp-kana {
+  color: var(--seal);
+  font-family: var(--f-ui);
+  font-weight: 600;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--seal) 32%, transparent);
+}
 .toc-row__main { display: grid; gap: 6px; min-width: 0; }
 .toc-row__label {
   font: 600 12px/1.4 var(--f-ui);
