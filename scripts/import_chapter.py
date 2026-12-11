@@ -26,6 +26,7 @@ W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W = f"{{{W_NS}}}"
 
 SCENE_BREAK_RE = re.compile(r"^(?:[×x*✳•·~—–-]\s*){3,}$", re.IGNORECASE)
+SECTION_NUM_RE = re.compile(r"^\d{1,3}$")
 JP_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 QUOTES_RE = re.compile(r'^[«"„“](.+)[»"“”]$')
 
@@ -141,6 +142,9 @@ def extract_paragraph_lines(p_elem: ET.Element) -> list[str]:
         if is_scene_break(plain):
             result.append(plain)
             continue
+        if SECTION_NUM_RE.match(plain):
+            result.append(plain)
+            continue
         formatted = "".join(_wrap_styled(t, b, i) for b, i, t in segs)
         cleaned = clean_line(formatted)
         if cleaned:
@@ -232,7 +236,11 @@ def strip_inline_markers(text: str) -> str:
 
 
 def count_words(paragraphs: list[str]) -> int:
-    return sum(len(strip_inline_markers(p).split()) for p in paragraphs if not is_scene_break(p))
+    return sum(
+        len(strip_inline_markers(p).split())
+        for p in paragraphs
+        if not is_scene_break(p) and not SECTION_NUM_RE.match(strip_inline_markers(p).strip())
+    )
 
 
 def load_catalog(index_path: Path) -> dict:

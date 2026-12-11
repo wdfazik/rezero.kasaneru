@@ -13,6 +13,8 @@ let current = null;
 
 const chapterUrl = (id) => `chapter.html?id=${encodeURIComponent(id)}`;
 const isBreak = (line) => /^(?:[×x*✳•·~]\s*){3,}$/i.test(line);
+const isSectionNum = (line) => /^(?:\*{1,3})?(\d{1,3})(?:\*{1,3})?$/.test(line);
+const sectionNumText = (line) => line.replace(/\*/g, '').trim();
 
 loadCatalog()
   .then(async (catalog) => {
@@ -44,7 +46,9 @@ function extractLines(ch) {
 
 function countWords(lines) {
   return lines.reduce(
-    (sum, line) => (isBreak(line) ? sum : sum + line.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').split(/\s+/).filter(Boolean).length),
+    (sum, line) => (isBreak(line) || isSectionNum(line)
+      ? sum
+      : sum + line.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').split(/\s+/).filter(Boolean).length),
     0,
   );
 }
@@ -108,6 +112,7 @@ function appendFormatted(parent, text) {
 function renderLines(lines) {
   const frag = document.createDocumentFragment();
   let lastWasBreak = true;
+  let dropCapApplied = false;
   for (const line of lines) {
     if (!line) continue;
     if (isBreak(line)) {
@@ -118,8 +123,26 @@ function renderLines(lines) {
       lastWasBreak = true;
       continue;
     }
+    if (isSectionNum(line)) {
+      const num = sectionNumText(line);
+      const h2 = document.createElement('h2');
+      h2.className = 'section-num';
+      h2.setAttribute('aria-label', `Раздел ${num}`);
+      const span = document.createElement('span');
+      span.textContent = num;
+      h2.append(span);
+      frag.append(h2);
+      lastWasBreak = true;
+      continue;
+    }
     const p = document.createElement('p');
-    if (/^[—–-]\s/.test(line) || /^—/.test(line)) p.className = 'dialogue';
+    const dialogue = /^[—–-]\s/.test(line) || /^—/.test(line);
+    if (dialogue) {
+      p.className = 'dialogue';
+    } else if (!dropCapApplied) {
+      p.className = 'is-opening';
+      dropCapApplied = true;
+    }
     appendFormatted(p, line);
     frag.append(p);
     lastWasBreak = false;

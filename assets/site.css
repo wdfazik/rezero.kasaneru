@@ -713,13 +713,31 @@ a.toc-row:focus-visible { outline-offset: -2px; }
 .chapter__body p.dialogue { color: var(--ink); }
 .chapter__body em { font-style: italic; }
 .chapter__body strong { font-weight: 600; color: var(--ink); }
-.chapter__body > p:first-child::first-letter {
+.chapter__body > p.is-opening::first-letter {
   float: left;
   margin: .06em .12em 0 0;
   font: 600 3.4em/.8 var(--f-display);
   color: var(--accent);
 }
-.chapter__body > p.dialogue:first-child::first-letter { float: none; font: inherit; margin: 0; color: inherit; }
+.section-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 2.6em 0 1.4em;
+  font: 600 clamp(26px, 3.2vw, 34px)/1 var(--f-display);
+  font-variant-numeric: lining-nums;
+  color: var(--accent);
+  letter-spacing: .04em;
+}
+.section-num:first-child { margin-top: 0; }
+.section-num::before,
+.section-num::after {
+  content: '';
+  width: 44px;
+  height: 1px;
+  background: var(--line-strong);
+}
 .scene-break {
   border: 0;
   height: auto;
