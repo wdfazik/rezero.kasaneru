@@ -15,7 +15,7 @@
 
   --read-size: 19px;
   --read-width: 680px;
-  --read-leading: 1.85;
+  --read-leading: 1.72;
   --read-font: var(--f-text);
 
   --radius: 3px;
@@ -709,7 +709,7 @@ a.toc-row:focus-visible { outline-offset: -2px; }
   overflow-wrap: break-word;
   outline: none;
 }
-.chapter__body p { margin: 0 0 .85em; }
+.chapter__body p { margin: 0 0 1.3em; }
 .chapter__body p.dialogue { color: var(--ink); }
 .chapter__body em { font-style: italic; }
 .chapter__body strong { font-weight: 600; color: var(--ink); }
@@ -1001,7 +1001,7 @@ a.toc-row:focus-visible { outline-offset: -2px; }
   .pager__card--next, .pager__card--soon { text-align: left; }
   .pager__card--next .arrow { left: auto; right: 22px; }
   .chapter__head { padding-bottom: 36px; margin-bottom: 36px; }
-  .chapter__body p { margin-bottom: .95em; }
+  .chapter__body p { margin-bottom: 1.3em; }
   .toast { flex-wrap: wrap; }
 
   .settings {

@@ -5,7 +5,7 @@ const PREFS_KEY = 'kasaneru:prefs';
 const PROGRESS_KEY = 'kasaneru:progress';
 const LAST_KEY = 'kasaneru:last';
 
-export const DEFAULT_PREFS = { theme: 'night', font: 'serif', size: 19, width: 680, leading: 1.85 };
+export const DEFAULT_PREFS = { theme: 'night', font: 'serif', size: 19, width: 680, leading: 1.72 };
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
