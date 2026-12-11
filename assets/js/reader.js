@@ -15,7 +15,14 @@ const bar = $('#progress-bar');
 let current = null;
 let totalWords = 0;
 let sectionEls = [];
+let sectionMarks = []; // [{ num, pct, el }]
 let preJumpY = null;
+let dockVisible = false;
+let isScrubbing = false;
+let dockHovering = false;
+let manualOpen = false;
+let programmaticUntil = 0;
+let idleTimer = 0;
 
 const chapterUrl = (id) => `chapter.html?id=${encodeURIComponent(id)}`;
 const BM_ICON_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2Z"/></svg>';
@@ -301,7 +308,10 @@ function initBookmarksDialog(ch) {
         dialog.close();
         if (target) {
           rememberPreJump();
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const far = Math.abs(target.getBoundingClientRect().top) > innerHeight * 2.2;
+          markProgrammaticScroll(far ? 250 : 1200);
+          target.scrollIntoView({ behavior: far ? 'instant' : 'smooth', block: 'center' });
+          revealDockBriefly();
         }
       });
     });
@@ -326,7 +336,54 @@ function initBookmarksDialog(ch) {
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 }
 
-/* ---------- section dock & progress ---------- */
+/* ---------- floating HUD, proportional scrubber & progress ---------- */
+
+function markProgrammaticScroll(ms = 800) {
+  programmaticUntil = performance.now() + ms;
+}
+
+function setDockVisible(next) {
+  const dock = $('#reader-dock');
+  const centerBtn = $('#bar-center');
+  if (!dock) return;
+  if (dockVisible === next) {
+    if (next) scheduleIdleHide();
+    return;
+  }
+  dockVisible = next;
+  dock.classList.toggle('is-visible', next);
+  dock.inert = !next;
+  document.body.classList.toggle('has-dock-open', next);
+  if (centerBtn) centerBtn.setAttribute('aria-expanded', String(next));
+  if (next) scheduleIdleHide();
+  else clearTimeout(idleTimer);
+}
+
+function scheduleIdleHide(delay = 4800) {
+  clearTimeout(idleTimer);
+  if (!dockVisible) return;
+  idleTimer = setTimeout(() => {
+    const dock = $('#reader-dock');
+    const hasFocus = dock && dock.contains(document.activeElement);
+    if (!dockHovering && !isScrubbing && !hasFocus) {
+      manualOpen = false;
+      setDockVisible(false);
+    }
+  }, delay);
+}
+
+function revealDockBriefly() {
+  setDockVisible(true);
+  scheduleIdleHide(4200);
+}
+
+function isInCoverOrEnd() {
+  const head = $('.chapter__head');
+  const end = $('#chapter-end');
+  const inCover = head ? head.getBoundingClientRect().bottom > 84 : false;
+  const inEnd = (end && !end.hidden) ? end.getBoundingClientRect().top < innerHeight * 0.68 : false;
+  return { inCover, inEnd };
+}
 
 function rememberPreJump() {
   if (preJumpY === null) {
@@ -336,33 +393,222 @@ function rememberPreJump() {
   }
 }
 
+function measureSections() {
+  if (!sectionEls.length) {
+    sectionMarks = [];
+    return;
+  }
+  const bodyRect = body.getBoundingClientRect();
+  const total = Math.max(1, bodyRect.height - innerHeight * 0.6);
+  sectionMarks = sectionEls.map((el, idx) => {
+    const offset = el.getBoundingClientRect().top - bodyRect.top;
+    const pct = idx === 0 ? 0 : Math.min(0.985, Math.max(0, offset / total));
+    return { num: el.dataset.section, pct, el };
+  });
+
+  const ticksEl = $('#hud-ticks');
+  if (ticksEl) {
+    ticksEl.innerHTML = sectionMarks
+      .map((m) => `<span class="hud__tick" data-tick-sec="${escapeHTML(m.num)}" style="left:${(m.pct * 100).toFixed(2)}%"></span>`)
+      .join('');
+  }
+}
+
+function sectionForPct(p) {
+  if (!sectionMarks.length) return null;
+  let active = sectionMarks[0].num;
+  for (const m of sectionMarks) {
+    if (p + 0.004 >= m.pct) active = m.num;
+    else break;
+  }
+  return active;
+}
+
+function formatRemStatus(p) {
+  const pct = Math.round(p * 100);
+  const remWords = Math.max(0, Math.round((1 - p) * totalWords));
+  const remMin = remWords < 40 ? 0 : Math.max(1, Math.round(remWords / 200));
+  return (pct >= 99 || remMin === 0)
+    ? `${pct}% · конец`
+    : `${pct}% · ≈ ${remMin} мин`;
+}
+
 function initSectionDock() {
   const dock = $('#reader-dock');
+  const secRow = $('#hud-sections-row');
   const container = $('#dock-sections');
   const topBtn = $('#dock-top');
   const retBtn = $('#dock-return');
+  const scrubber = $('#hud-scrubber');
+  const ghost = $('#hud-ghost');
+  const centerBtn = $('#bar-center');
   if (!dock || !container) return;
 
   dock.hidden = false;
+  dock.inert = true;
+
   if (sectionEls.length > 0) {
+    secRow.hidden = false;
     container.innerHTML = sectionEls
-      .map((el) => `<button class="dock-sec" type="button" data-sec="${escapeHTML(el.dataset.section)}">${escapeHTML(el.dataset.section)}</button>`)
+      .map((el) => `<button class="hud__sec" type="button" data-sec="${escapeHTML(el.dataset.section)}">${escapeHTML(el.dataset.section)}</button>`)
       .join('');
+
     container.querySelectorAll('[data-sec]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = sectionEls.find((el) => el.dataset.section === btn.dataset.sec);
         if (target) {
           rememberPreJump();
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const far = Math.abs(target.getBoundingClientRect().top) > innerHeight * 2.2;
+          markProgrammaticScroll(far ? 250 : 1200);
+          target.scrollIntoView({ behavior: far ? 'instant' : 'smooth', block: 'start' });
+          revealDockBriefly();
         }
+      });
+      btn.addEventListener('pointerenter', () => {
+        $('#hud-ticks')?.querySelector(`[data-tick-sec="${btn.dataset.sec}"]`)?.classList.add('is-hover');
+      });
+      btn.addEventListener('pointerleave', () => {
+        $('#hud-ticks')?.querySelector(`[data-tick-sec="${btn.dataset.sec}"]`)?.classList.remove('is-hover');
       });
     });
   } else {
+    secRow.hidden = true;
     container.innerHTML = '';
+  }
+
+  measureSections();
+
+  // Hover / focus pause for auto-hide
+  dock.addEventListener('pointerenter', () => {
+    dockHovering = true;
+    clearTimeout(idleTimer);
+  });
+  dock.addEventListener('pointerleave', () => {
+    dockHovering = false;
+    if (!isScrubbing) scheduleIdleHide(2400);
+  });
+  dock.addEventListener('focusin', () => clearTimeout(idleTimer));
+  dock.addEventListener('focusout', () => {
+    if (!dockHovering && !isScrubbing) scheduleIdleHide(2600);
+  });
+
+  // Top running header toggles the floating HUD
+  centerBtn?.addEventListener('click', () => {
+    if (dockVisible) {
+      manualOpen = false;
+      setDockVisible(false);
+    } else {
+      manualOpen = true;
+      setDockVisible(true);
+    }
+  });
+
+  // Desktop bottom-edge hover reveal
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.addEventListener('pointermove', (e) => {
+      if (dockVisible || isScrubbing) return;
+      const nearBottom = innerHeight - e.clientY <= 22;
+      const nearCenter = Math.abs(e.clientX - innerWidth / 2) <= 300;
+      if (nearBottom && nearCenter && !isInCoverOrEnd().inCover) {
+        setDockVisible(true);
+      }
+    }, { passive: true });
+  }
+
+  // Interactive proportional timeline scrubber (pointer + keyboard)
+  if (scrubber) {
+    const pctFromEvent = (e) => {
+      const r = scrubber.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+    };
+
+    const showPreviewAt = (q) => {
+      if (ghost) {
+        ghost.style.left = `${(q * 100).toFixed(2)}%`;
+        ghost.hidden = false;
+      }
+      const whereEl = $('#hud-where');
+      const statusEl = $('#dock-status');
+      const sec = sectionForPct(q);
+      if (whereEl) {
+        whereEl.classList.add('is-preview');
+        whereEl.innerHTML = sec
+          ? `→ Раздел <strong>${escapeHTML(sec)}</strong> <span>из ${sectionEls.length}</span>`
+          : '→ Переход по главе';
+      }
+      if (statusEl) {
+        statusEl.classList.add('is-preview');
+        statusEl.textContent = formatRemStatus(q);
+      }
+    };
+
+    const clearPreview = () => {
+      if (ghost) ghost.hidden = true;
+      $('#hud-where')?.classList.remove('is-preview');
+      $('#dock-status')?.classList.remove('is-preview');
+      const p = chapterProgress();
+      updateActiveSection();
+      updateDockStatus(p);
+    };
+
+    scrubber.addEventListener('pointermove', (e) => {
+      const q = pctFromEvent(e);
+      if (isScrubbing) {
+        markProgrammaticScroll(250);
+        scrollToProgress(q);
+      }
+      showPreviewAt(q);
+    });
+
+    scrubber.addEventListener('pointerleave', () => {
+      if (!isScrubbing) clearPreview();
+    });
+
+    scrubber.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isScrubbing = true;
+      clearTimeout(idleTimer);
+      rememberPreJump();
+      scrubber.setPointerCapture(e.pointerId);
+      const q = pctFromEvent(e);
+      markProgrammaticScroll(300);
+      scrollToProgress(q);
+      showPreviewAt(q);
+    });
+
+    const endScrub = (e) => {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      if (e?.pointerId != null && scrubber.hasPointerCapture?.(e.pointerId)) {
+        scrubber.releasePointerCapture(e.pointerId);
+      }
+      if (!scrubber.matches(':hover')) clearPreview();
+      if (current) saveProgress(current.id, chapterProgress());
+      scheduleIdleHide(3600);
+    };
+    scrubber.addEventListener('pointerup', endScrub);
+    scrubber.addEventListener('pointercancel', endScrub);
+
+    scrubber.addEventListener('keydown', (e) => {
+      let next = null;
+      const cur = chapterProgress();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(1, cur + 0.05);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0, cur - 0.05);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = 1;
+      if (next !== null) {
+        e.preventDefault();
+        rememberPreJump();
+        markProgrammaticScroll(300);
+        scrollToProgress(next);
+        scheduleIdleHide(4200);
+      }
+    });
   }
 
   topBtn?.addEventListener('click', () => {
     rememberPreJump();
+    markProgrammaticScroll(900);
     scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -371,14 +617,16 @@ function initSectionDock() {
       const y = preJumpY;
       preJumpY = null;
       retBtn.hidden = true;
+      markProgrammaticScroll(900);
       scrollTo({ top: y, behavior: 'smooth' });
+      scheduleIdleHide(3200);
     }
   });
 }
 
-function updateActiveSection() {
-  if (!sectionEls.length) return;
-  const triggerY = 140;
+function getActiveSectionNum() {
+  if (!sectionEls.length) return null;
+  const triggerY = Math.max(180, innerHeight * 0.28);
   let active = sectionEls[0].dataset.section;
   for (const el of sectionEls) {
     if (el.getBoundingClientRect().top <= triggerY) {
@@ -387,12 +635,35 @@ function updateActiveSection() {
       break;
     }
   }
+  return active;
+}
+
+function updateActiveSection() {
+  const active = getActiveSectionNum();
+  const whereEl = $('#hud-where');
+  if (!sectionEls.length) {
+    if (whereEl) whereEl.textContent = current?.isPrologue ? 'Пролог' : 'Чтение главы';
+    return;
+  }
+
+  let passed = true;
   $('#dock-sections')?.querySelectorAll('[data-sec]').forEach((btn) => {
     const isAct = btn.dataset.sec === active;
     btn.classList.toggle('is-active', isAct);
     if (isAct) btn.setAttribute('aria-current', 'true');
     else btn.removeAttribute('aria-current');
   });
+
+  $('#hud-ticks')?.querySelectorAll('[data-tick-sec]').forEach((tick) => {
+    const isAct = tick.dataset.tickSec === active;
+    tick.classList.toggle('is-active', isAct);
+    tick.classList.toggle('is-passed', passed);
+    if (isAct) passed = false;
+  });
+
+  if (whereEl && active) {
+    whereEl.innerHTML = `Раздел <strong>${escapeHTML(active)}</strong> <span>из ${sectionEls.length}</span>`;
+  }
 }
 
 function pagerCard(ch, dir) {
@@ -438,60 +709,125 @@ function scrollToProgress(pct) {
 
 function updateDockStatus(p) {
   bar.style.transform = `scaleX(${p})`;
+  const thumb = $('#hud-thumb');
+  if (thumb) thumb.style.left = `${(p * 100).toFixed(2)}%`;
+  const scrubber = $('#hud-scrubber');
+  if (scrubber) scrubber.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+
+  const statusText = formatRemStatus(p);
   const statusEl = $('#dock-status');
-  if (!statusEl) return;
-  const pct = Math.round(p * 100);
-  const remWords = Math.max(0, Math.round((1 - p) * totalWords));
-  const remMin = remWords < 40 ? 0 : Math.max(1, Math.round(remWords / 200));
-  statusEl.textContent = (pct >= 99 || remMin === 0)
-    ? `${pct}% · конец`
-    : `${pct}% · ≈ ${remMin} мин`;
+  if (statusEl) statusEl.textContent = statusText;
+
+  const subEl = $('#bar-sub');
+  if (subEl) {
+    const sec = getActiveSectionNum();
+    subEl.textContent = sec ? `Раздел ${sec} · ${statusText}` : statusText;
+  }
 }
 
 function initProgress(ch) {
   let ticking = false;
   let saveTimer = 0;
+  let lastY = scrollY;
+  let upAccum = 0;
+  let downAccum = 0;
+
   const update = () => {
     ticking = false;
+    const nowY = scrollY;
+    const dy = nowY - lastY;
+    lastY = nowY;
+
     const p = chapterProgress();
-    updateDockStatus(p);
     updateActiveSection();
+    updateDockStatus(p);
+
+    if (!isScrubbing) {
+      if (performance.now() <= programmaticUntil) {
+        upAccum = 0;
+        downAccum = 0;
+      } else {
+        const { inCover, inEnd } = isInCoverOrEnd();
+        if ((inCover || (inEnd && preJumpY === null)) && !manualOpen) {
+          upAccum = 0;
+          downAccum = 0;
+          if (dockVisible) setDockVisible(false);
+        } else if (dy > 0) {
+          downAccum += dy;
+          upAccum = 0;
+          if (downAccum > 26 && dockVisible && !dockHovering) {
+            manualOpen = false;
+            setDockVisible(false);
+          }
+        } else if (dy < 0) {
+          upAccum += -dy;
+          downAccum = 0;
+          if (upAccum > 18 && !inCover && !inEnd) {
+            setDockVisible(true);
+          }
+        }
+      }
+    }
+
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => saveProgress(ch.id, p), 300);
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  const onResize = () => { measureSections(); onScroll(); };
 
   const saved = getProgress()[ch.id];
   const restore = saved && saved.pct > 0.02 && saved.pct < 0.98 ? saved.pct : 0;
 
   const start = () => {
+    measureSections();
     if (jumpParam >= 0) {
       const target = body.querySelector(`.p-block[data-p-idx="${jumpParam}"]`);
-      if (target) target.scrollIntoView({ behavior: 'instant', block: 'center' });
+      if (target) {
+        markProgrammaticScroll(400);
+        target.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
     } else if (restore) {
+      markProgrammaticScroll(400);
       scrollToProgress(restore);
       showToast(`Продолжаем с ${Math.round(restore * 100)}%`, {
         actionLabel: 'С начала',
         duration: 7000,
         onAction: () => {
           resetProgress(ch.id);
+          markProgrammaticScroll(400);
           scrollTo({ top: 0, behavior: 'instant' });
           body.focus({ preventScroll: true });
         },
       });
     }
+    lastY = scrollY;
     const nowP = chapterProgress();
-    updateDockStatus(nowP);
     updateActiveSection();
+    updateDockStatus(nowP);
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
+    addEventListener('scrollend', () => {
+      if (performance.now() <= programmaticUntil) {
+        programmaticUntil = 0;
+        upAccum = 0;
+        downAccum = 0;
+        lastY = scrollY;
+      }
+    }, { passive: true });
+    addEventListener('resize', onResize);
     addEventListener('pagehide', () => saveProgress(ch.id, chapterProgress()));
   };
   (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(start));
 
   document.addEventListener('prefs:change', () => {
     const p = getProgress()[ch.id]?.pct || 0;
-    requestAnimationFrame(() => { if (p > 0.02) scrollToProgress(p); onScroll(); });
+    requestAnimationFrame(() => {
+      measureSections();
+      if (p > 0.02) {
+        markProgrammaticScroll(300);
+        scrollToProgress(p);
+      }
+      onScroll();
+    });
   });
 }
 
