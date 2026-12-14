@@ -82,7 +82,8 @@ function renderContinue({ chapters }) {
 
   if (last && progress[last.id]) {
     const p = progress[last.id];
-    if (p.done || p.pct >= 0.98) {
+    const finished = p.pct >= 0.98 || (p.done && p.pct <= 0.02);
+    if (finished) {
       const next = chapters[last.index + 1];
       if (next) {
         btn.href = chapterUrl(next.id);
@@ -93,11 +94,11 @@ function renderContinue({ chapters }) {
       label.textContent = 'Перечитать последнюю главу';
       return;
     }
-    if (p.pct > 0.02) {
-      btn.href = chapterUrl(last.id);
-      label.textContent = `Продолжить «${last.title}» · ${Math.round(p.pct * 100)}%`;
-      return;
-    }
+    btn.href = chapterUrl(last.id);
+    label.textContent = p.pct > 0.02
+      ? `Продолжить «${last.title}» · ${Math.round(p.pct * 100)}%`
+      : `Продолжить «${last.title}»`;
+    return;
   }
   btn.href = chapterUrl(chapters[0].id);
   label.textContent = 'Начать чтение';

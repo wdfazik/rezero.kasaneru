@@ -691,12 +691,16 @@ function renderPager(ch, { chapters, upcoming }) {
         <span class="pager__title">${escapeHTML(upcoming || 'Скоро')}</span>
       </div>`);
   $('#pager').innerHTML = parts.join('');
+  $('#pager').querySelector('.pager__card--next')?.addEventListener('click', () => {
+    saveProgress(ch.id, 1);
+  });
 }
 
 function chapterProgress() {
   const r = body.getBoundingClientRect();
   const total = r.height - innerHeight * 0.6;
-  if (total <= 0) return 1;
+  if (total <= 0) return scrollY > 40 ? 1 : 0;
+  if (scrollY <= 4) return 0;
   return Math.min(1, Math.max(0, (innerHeight * 0.4 - r.top) / total));
 }
 
@@ -731,12 +735,16 @@ function initProgress(ch) {
   let lastY = scrollY;
   let upAccum = 0;
   let downAccum = 0;
+  let hasUserScrolled = false;
 
   const update = () => {
     ticking = false;
     const nowY = scrollY;
     const dy = nowY - lastY;
     lastY = nowY;
+    if (Math.abs(dy) > 2 && performance.now() > programmaticUntil) {
+      hasUserScrolled = true;
+    }
 
     const p = chapterProgress();
     updateActiveSection();
@@ -770,7 +778,9 @@ function initProgress(ch) {
     }
 
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveProgress(ch.id, p), 300);
+    if (hasUserScrolled || isScrubbing) {
+      saveTimer = setTimeout(() => saveProgress(ch.id, p), 300);
+    }
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   const onResize = () => { measureSections(); onScroll(); };
@@ -814,7 +824,13 @@ function initProgress(ch) {
       }
     }, { passive: true });
     addEventListener('resize', onResize);
-    addEventListener('pagehide', () => saveProgress(ch.id, chapterProgress()));
+    addEventListener('pagehide', () => {
+      if (hasUserScrolled || isScrubbing) {
+        saveProgress(ch.id, chapterProgress());
+      } else if (!getProgress()[ch.id]) {
+        saveProgress(ch.id, 0);
+      }
+    });
   };
   (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(start));
 
