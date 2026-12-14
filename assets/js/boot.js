@@ -4,7 +4,12 @@
   var root = document.documentElement;
   root.classList.add('js');
   var prefs = {};
-  try { prefs = JSON.parse(localStorage.getItem('kasaneru:prefs') || '{}') || {}; } catch (e) {}
+  try {
+    var raw = localStorage.getItem('reif:prefs')
+      || localStorage.getItem('kasaneru:prefs')
+      || localStorage.getItem('ayamatsu:prefs');
+    prefs = JSON.parse(raw || '{}') || {};
+  } catch (e) {}
   try {
     var oldSize = localStorage.getItem('kasaneru-size');
     var oldWidth = localStorage.getItem('kasaneru-width');

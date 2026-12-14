@@ -18,7 +18,7 @@
       var href = (location.hostname.endsWith('github.io') && base ? '/' + base : '') + '/assets/site.css';
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
       var i = document.createElement('link'); i.rel = 'icon'; i.type = 'image/svg+xml'; i.href = href.replace('site.css', 'favicon.svg'); document.head.appendChild(i);
-      try { var p = JSON.parse(localStorage.getItem('kasaneru:prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; } catch (e) {}
+      try { var p = JSON.parse(localStorage.getItem('reif:prefs') || localStorage.getItem('kasaneru:prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; } catch (e) {}
     })();
   </script>
 </head>
