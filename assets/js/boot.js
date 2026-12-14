@@ -4,13 +4,7 @@
   var root = document.documentElement;
   root.classList.add('js');
   var prefs = {};
-  try { prefs = JSON.parse(localStorage.getItem('kasaneru:prefs') || '{}') || {}; } catch (e) {}
-  try {
-    var oldSize = localStorage.getItem('kasaneru-size');
-    var oldWidth = localStorage.getItem('kasaneru-width');
-    if (oldSize && !prefs.size) prefs.size = +oldSize;
-    if (oldWidth && !prefs.width) prefs.width = +oldWidth;
-  } catch (e) {}
+  try { prefs = JSON.parse(localStorage.getItem('ayamatsu:prefs') || '{}') || {}; } catch (e) {}
 
   var rawTheme = prefs.theme || 'night';
   var resolved = rawTheme === 'system'
@@ -27,7 +21,7 @@
   if (prefs.leading) root.style.setProperty('--read-leading', prefs.leading);
   if (prefs.paraGap) root.style.setProperty('--read-para-gap', prefs.paraGap + 'em');
 
-  var colors = { night: '#0b0e0d', oled: '#000000', paper: '#f4f0e6', sepia: '#ebdfc6' };
+  var colors = { night: '#0e0b0b', oled: '#000000', paper: '#f5f0e8', sepia: '#ebdfc6' };
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta && colors[resolved]) meta.setAttribute('content', colors[resolved]);
 })();

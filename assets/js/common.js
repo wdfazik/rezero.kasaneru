@@ -1,10 +1,10 @@
 // Shared helpers: catalog, progress, bookmarks, reading preferences, settings dialog, menu.
 
 export const WPM = 200;
-const PREFS_KEY = 'kasaneru:prefs';
-const PROGRESS_KEY = 'kasaneru:progress';
-const BOOKMARKS_KEY = 'kasaneru:bookmarks';
-const LAST_KEY = 'kasaneru:last';
+const PREFS_KEY = 'ayamatsu:prefs';
+const PROGRESS_KEY = 'ayamatsu:progress';
+const BOOKMARKS_KEY = 'ayamatsu:bookmarks';
+const LAST_KEY = 'ayamatsu:last';
 
 export const DEFAULT_PREFS = {
   theme: 'night',
@@ -40,8 +40,27 @@ export const formatNumber = (n) => n.toLocaleString('ru-RU');
 
 /* ---------- catalog ---------- */
 
-export function isPrologue(ch) {
-  return ch?.kind === 'prologue' || /^prologue/i.test(ch?.id || '') || /^пролог/i.test(ch?.label || '');
+export function detectKind(ch) {
+  if (ch?.kind && ['prologue', 'chapter', 'interlude', 'special', 'afterword'].includes(ch.kind)) {
+    return ch.kind;
+  }
+  const id = (ch?.id || '').toLowerCase();
+  const label = (ch?.label || '').toLowerCase();
+  const title = (ch?.title || '').toLowerCase();
+  if (id.startsWith('prologue') || label.startsWith('пролог')) return 'prologue';
+  if (id.startsWith('interlude') || label.startsWith('интерлюдия')) return 'interlude';
+  if (id.startsWith('afterword') || label.startsWith('послесловие') || title === 'послесловие') return 'afterword';
+  if (id.includes('final') || id.includes('special') || label.includes('■')) return 'special';
+  return 'chapter';
+}
+
+export function kindDisplay(ch) {
+  const kind = ch?.kind || detectKind(ch);
+  if (kind === 'prologue') return 'Пролог';
+  if (kind === 'interlude') return 'Интерлюдия';
+  if (kind === 'afterword') return 'Послесловие';
+  if (kind === 'special') return ch?.label || 'Глава ■';
+  return ch?.number ? `Глава ${ch.number}` : (ch?.label || 'Глава');
 }
 
 let catalogPromise;
@@ -52,12 +71,13 @@ export function loadCatalog() {
       let num = 0;
       (data.chapters || []).forEach((ch, i) => {
         ch.index = i;
-        ch.isPrologue = isPrologue(ch);
-        if (ch.isPrologue) {
-          ch.number = null;
-        } else {
+        ch.kind = detectKind(ch);
+        ch.isPrologue = ch.kind === 'prologue';
+        if (ch.kind === 'chapter') {
           num += 1;
           ch.number = ch.number || num;
+        } else {
+          ch.number = null;
         }
       });
       return data;
@@ -169,14 +189,13 @@ export function applyPrefs(p) {
   root.style.setProperty('--read-leading', p.leading);
   root.style.setProperty('--read-para-gap', p.paraGap + 'em');
 
-  const colors = { night: '#0b0e0d', oled: '#000000', paper: '#f4f0e6', sepia: '#ebdfc6' };
+  const colors = { night: '#0e0b0b', oled: '#000000', paper: '#f5f0e8', sepia: '#ebdfc6' };
   $('meta[name="theme-color"]')?.setAttribute('content', colors[resolved] || colors.night);
 }
 
 export function setPrefs(patch) {
   const next = { ...getPrefs(), ...patch };
   writeJSON(PREFS_KEY, next);
-  try { localStorage.removeItem('kasaneru-size'); localStorage.removeItem('kasaneru-width'); } catch {}
   applyPrefs(next);
   document.dispatchEvent(new CustomEvent('prefs:change', { detail: next }));
   return next;
@@ -236,8 +255,8 @@ export function initSettings() {
         <input type="checkbox" name="indent" id="indent"${p.indent ? ' checked' : ''}>
       </label>
       <div class="settings__sample">
-        <p>Спиной он ловил тяжёлый взгляд, но бой с белой стаей в ночном лесу не утихал ни на секунду.</p>
-        <p class="dialogue">— Тц! Заткнись! Пасть закрой!</p>
+        <p>В самом центре тела вспыхнул неистовый «жар» — и целиком завладел сознанием.</p>
+        <p class="dialogue">— Я обязательно спасу тебя.</p>
       </div>
       <div class="settings__foot">
         <button class="btn btn--ghost btn--sm" type="button" data-reset>Сбросить стиль</button>
@@ -335,7 +354,7 @@ export function formatTitleHTML(title) {
     last = m.index + m[0].length;
   }
   if (last < src.length) out += escapeHTML(src.slice(last));
-  return out;
+  return out.replace(/■/g, '<span class="title-sq" aria-hidden="true">■</span>');
 }
 
 export function formatJapaneseHTML(jp) {

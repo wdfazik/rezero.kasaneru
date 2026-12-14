@@ -1,5 +1,5 @@
 import {
-  $, loadCatalog, getProgress, saveProgress, resetProgress,
+  $, loadCatalog, kindDisplay, getProgress, saveProgress, resetProgress,
   getBookmarks, toggleBookmark, removeBookmark,
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
@@ -26,9 +26,14 @@ let idleTimer = 0;
 
 const chapterUrl = (id) => `chapter.html?id=${encodeURIComponent(id)}`;
 const BM_ICON_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2Z"/></svg>';
-const isBreak = (line) => /^(?:[×x*✳•·~]\s*){3,}$/i.test(line);
-const isSectionNum = (line) => /^(?:\*{1,3})?(\d{1,3})(?:\*{1,3})?$/.test(line);
-const sectionNumText = (line) => line.replace(/\*/g, '').trim();
+const isBreak = (line) => /^(?:[×x*✳•·~—–-]\s*){3,}$/i.test(line);
+const SECTION_NUM_RE = /^(?:\*{1,3})?(?:[—–-]\s*)?(\d{1,3})(?:\s*[—–-])?(?:\*{1,3})?$/;
+const isSectionNum = (line) => SECTION_NUM_RE.test(line);
+const sectionNumText = (line) => {
+  const m = line.match(SECTION_NUM_RE);
+  return m ? m[1] : line.replace(/\*/g, '').trim();
+};
+const isEndingMarker = (line) => /^(?:\*{1,3})?КОНЕЦ(?:\*{1,3})?$/.test(line.trim());
 
 loadCatalog()
   .then(async (catalog) => {
@@ -38,7 +43,14 @@ loadCatalog()
     const res = await fetch(`data/chapters/${meta.file || meta.id + '.json'}`);
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    current = { ...meta, ...data, index: meta.index, isPrologue: meta.isPrologue, number: meta.number };
+    current = {
+      ...meta,
+      ...data,
+      index: meta.index,
+      kind: meta.kind,
+      isPrologue: meta.isPrologue,
+      number: meta.number,
+    };
     render(current, catalog);
   })
   .catch(() => fail());
@@ -59,7 +71,7 @@ function extractLines(ch) {
 
 function countWords(lines) {
   return lines.reduce(
-    (sum, line) => (isBreak(line) || isSectionNum(line)
+    (sum, line) => (isBreak(line) || isSectionNum(line) || isEndingMarker(line)
       ? sum
       : sum + line.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').split(/\s+/).filter(Boolean).length),
     0,
@@ -71,18 +83,18 @@ function render(ch, catalog) {
   totalWords = ch.words || countWords(lines);
   const min = minutesFor(totalWords);
 
-  document.title = `${ch.title} — Kasaneru`;
-  $('meta[name="description"]').setAttribute('content', `${ch.label || ''} «${ch.title}» — Kasaneru, альтернативная история Жадности по Re:Zero.`);
-  $('meta[property="og:title"]').setAttribute('content', `«${ch.title}» — Kasaneru`);
+  document.title = `${ch.title} — Ayamatsu`;
+  $('meta[name="description"]').setAttribute('content', `${ch.label || ''} «${ch.title}» — Ayamatsu, альтернативная история Гордыни (Pride IF) по Re:Zero.`);
+  $('meta[property="og:title"]').setAttribute('content', `«${ch.title}» — Ayamatsu`);
 
-  const label = ch.label || ch.subtitle || (ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`);
-  $('#chapter-eyebrow').textContent = label;
+  const label = ch.label || ch.subtitle || kindDisplay(ch);
+  $('#chapter-eyebrow').innerHTML = formatTitleHTML(label);
   const titleEl = $('#chapter-title');
   titleEl.innerHTML = formatTitleHTML(ch.title);
   titleEl.classList.toggle('chapter__title--long', (ch.title || '').length > 26);
   $('#chapter-jp').innerHTML = formatJapaneseHTML(ch.japanese || '');
 
-  const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;
+  const kindPrefix = kindDisplay(ch);
   $('#chapter-meta').textContent =
     `${kindPrefix} · ${minutesLabel(min)} · ${formatNumber(totalWords)} ${plural(totalWords, 'слово', 'слова', 'слов')}`;
   $('#bar-title').innerHTML = formatTitleHTML(ch.title);
@@ -156,6 +168,14 @@ function renderLines(lines) {
       lastWasBreak = true;
       return;
     }
+    if (isEndingMarker(line)) {
+      const endP = document.createElement('p');
+      endP.className = 'chapter__ending';
+      endP.textContent = 'КОНЕЦ';
+      frag.append(endP);
+      lastWasBreak = true;
+      return;
+    }
     const wrap = document.createElement('div');
     wrap.className = 'p-block';
     wrap.dataset.pIdx = String(idx);
@@ -223,7 +243,6 @@ function handleToggleParagraph(ch, block) {
 function initParagraphBookmarks(ch) {
   syncBookmarkHighlights(ch);
 
-  // Click on hover bookmark button
   body.addEventListener('click', (e) => {
     const btn = e.target.closest('.p-bm-btn');
     if (!btn) return;
@@ -232,14 +251,12 @@ function initParagraphBookmarks(ch) {
     if (block) handleToggleParagraph(ch, block);
   });
 
-  // Double click on paragraph (desktop quick bookmark)
   body.addEventListener('dblclick', (e) => {
     const block = e.target.closest('.p-block[data-p-idx]');
     if (!block || e.target.closest('.p-bm-btn')) return;
     handleToggleParagraph(ch, block);
   });
 
-  // Long-press on touch devices (~480ms without scroll movement)
   let pressTimer = 0;
   let startX = 0;
   let startY = 0;
@@ -478,7 +495,6 @@ function initSectionDock() {
 
   measureSections();
 
-  // Hover / focus pause for auto-hide
   dock.addEventListener('pointerenter', () => {
     dockHovering = true;
     clearTimeout(idleTimer);
@@ -492,7 +508,6 @@ function initSectionDock() {
     if (!dockHovering && !isScrubbing) scheduleIdleHide(2600);
   });
 
-  // Top running header toggles the floating HUD
   centerBtn?.addEventListener('click', () => {
     if (dockVisible) {
       manualOpen = false;
@@ -503,7 +518,6 @@ function initSectionDock() {
     }
   });
 
-  // Desktop bottom-edge hover reveal
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     document.addEventListener('pointermove', (e) => {
       if (dockVisible || isScrubbing) return;
@@ -515,7 +529,6 @@ function initSectionDock() {
     }, { passive: true });
   }
 
-  // Interactive proportional timeline scrubber (pointer + keyboard)
   if (scrubber) {
     const pctFromEvent = (e) => {
       const r = scrubber.getBoundingClientRect();
@@ -642,7 +655,7 @@ function updateActiveSection() {
   const active = getActiveSectionNum();
   const whereEl = $('#hud-where');
   if (!sectionEls.length) {
-    if (whereEl) whereEl.textContent = current?.isPrologue ? 'Пролог' : 'Чтение главы';
+    if (whereEl) whereEl.textContent = current ? kindDisplay(current) : 'Чтение главы';
     return;
   }
 
@@ -668,9 +681,9 @@ function updateActiveSection() {
 
 function pagerCard(ch, dir) {
   const label = dir === 'prev' ? 'Предыдущая' : 'Следующая';
-  const sub = ch.isPrologue ? `${label} · Пролог` : `${label} · Глава ${ch.number}`;
+  const sub = `${label} · ${kindDisplay(ch)}`;
   return `<a class="pager__card pager__card--${dir}" href="${chapterUrl(ch.id)}" rel="${dir}">
-    <span class="pager__dir">${sub}</span>
+    <span class="pager__dir">${formatTitleHTML(sub)}</span>
     <span class="pager__title">${formatTitleHTML(ch.title)}</span>
     <svg class="arrow${dir === 'prev' ? ' arrow--back' : ''}" viewBox="0 0 20 20" aria-hidden="true"><path d="${dir === 'prev' ? 'M16 10H5m4-4-4 4 4 4' : 'M4 10h11m-4-4 4 4-4 4'}"/></svg>
   </a>`;
@@ -688,7 +701,7 @@ function renderPager(ch, { chapters, upcoming }) {
   parts.push(next ? pagerCard(next, 'next')
     : `<div class="pager__card pager__card--soon">
         <span class="pager__dir">Следующая глава</span>
-        <span class="pager__title">${escapeHTML(upcoming || 'Скоро')}</span>
+        <span class="pager__title">${escapeHTML(upcoming || 'Конец истории')}</span>
       </div>`);
   $('#pager').innerHTML = parts.join('');
 }
@@ -851,7 +864,7 @@ function initKeys(ch, { chapters }) {
 /* ---------- errors ---------- */
 
 function notFound(id) {
-  document.title = 'Глава не найдена — Kasaneru';
+  document.title = 'Глава не найдена — Ayamatsu';
   $('#chapter-eyebrow').textContent = 'Ошибка 404';
   $('#chapter-title').textContent = 'Такой главы нет';
   $('#chapter-meta').textContent = id ? `Адрес ссылается на «${id}», но в оглавлении её нет.` : '';

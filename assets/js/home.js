@@ -21,8 +21,7 @@ loadCatalog()
     renderAll();
   })
   .catch(() => {
-    $('#toc').innerHTML = `<p class="toc__empty">Не удалось загрузить оглавление. Обновите страницу —
-      или откройте пролог напрямую: <a class="link" href="chapter.html?id=prologue-01">«Щит Святилища»</a>.</p>`;
+    $('#toc').innerHTML = '<p class="toc__empty">Не удалось загрузить оглавление. Обновите страницу или проверьте, что сайт открыт через локальный сервер.</p>';
   });
 
 document.addEventListener('bookmarks:change', () => {
@@ -53,8 +52,10 @@ function renderTocAndControls() {
 }
 
 function renderFacts({ chapters }) {
-  const prologues = chapters.filter((c) => c.isPrologue).length;
-  const mainChapters = chapters.length - prologues;
+  const prologues = chapters.filter((c) => c.kind === 'prologue').length;
+  const mainChapters = chapters.filter((c) => c.kind === 'chapter' || c.kind === 'special').length;
+  const interludes = chapters.filter((c) => c.kind === 'interlude').length;
+  const afterwords = chapters.filter((c) => c.kind === 'afterword').length;
   const words = chapters.reduce((s, c) => s + (c.words || 0), 0);
   const latest = chapters[chapters.length - 1];
   const facts = $('#hero-facts');
@@ -62,15 +63,21 @@ function renderFacts({ chapters }) {
   const countParts = [];
   if (prologues) countParts.push(`${prologues} ${plural(prologues, 'пролог', 'пролога', 'прологов')}`);
   if (mainChapters) countParts.push(`${mainChapters} ${plural(mainChapters, 'глава', 'главы', 'глав')}`);
-  const countText = countParts.join(' и ') || '0 глав';
+  if (interludes) countParts.push(`${interludes} ${plural(interludes, 'интерлюдия', 'интерлюдии', 'интерлюдий')}`);
+  if (afterwords) countParts.push(`${afterwords} ${plural(afterwords, 'послесловие', 'послесловия', 'послесловий')}`);
+  const countText = countParts.length > 2
+    ? `${chapters.length} ${plural(chapters.length, 'часть', 'части', 'частей')}`
+    : (countParts.join(' и ') || '0 глав');
 
   facts.querySelector('[data-fact="chapters"]').textContent = countText;
-  facts.querySelector('[data-fact="minutes"]').textContent = `≈ ${minutesLabel(minutesFor(words))}`;
+  facts.querySelector('[data-fact="minutes"]').textContent = words > 0 ? `≈ ${minutesLabel(minutesFor(words))}` : '—';
   const latestEl = facts.querySelector('[data-fact="latest"]');
   if (latest) latestEl.innerHTML = formatTitleHTML(latest.title);
   else latestEl.textContent = '—';
-  $('#contents-meta').textContent =
-    `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс и закладки сохраняются в этом браузере.`;
+
+  $('#contents-meta').textContent = words > 0
+    ? `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс и закладки сохраняются в этом браузере.`
+    : 'Главы по порядку. Прогресс и закладки сохраняются в этом браузере.';
 }
 
 function renderContinue({ chapters }) {
@@ -78,7 +85,11 @@ function renderContinue({ chapters }) {
   const last = chapters.find((c) => c.id === getLast());
   const btn = $('#hero-start');
   const label = $('#hero-start-label');
-  if (!chapters.length) return;
+  if (!chapters.length) {
+    btn.href = '#contents';
+    label.textContent = 'Открыть оглавление';
+    return;
+  }
 
   if (last && progress[last.id]) {
     const p = progress[last.id];
@@ -108,6 +119,22 @@ function statusOf(p) {
   if (p.done || p.pct >= 0.98) return { cls: 'done', text: 'Прочитана', pct: 1, done: true };
   if (p.pct > 0.02) return { cls: 'reading', text: `Прочитано ${Math.round(p.pct * 100)}%`, pct: p.pct, done: false };
   return { cls: 'new', text: 'Не начата', pct: 0, done: false };
+}
+
+function numMarkupFor(ch) {
+  if (ch.kind === 'prologue') {
+    return '<span class="toc-row__num toc-row__num--prologue" aria-label="Пролог">◇</span>';
+  }
+  if (ch.kind === 'interlude') {
+    return '<span class="toc-row__num toc-row__num--interlude" aria-label="Интерлюдия">◈</span>';
+  }
+  if (ch.kind === 'special') {
+    return '<span class="toc-row__num toc-row__num--special" aria-label="Особая глава">■</span>';
+  }
+  if (ch.kind === 'afterword') {
+    return '<span class="toc-row__num toc-row__num--afterword" aria-label="Послесловие">❖</span>';
+  }
+  return `<span class="toc-row__num">${pad(ch.number)}</span>`;
 }
 
 function renderControls() {
@@ -166,7 +193,7 @@ function renderToc() {
     if (!filtered.length) {
       $('#toc').innerHTML = `<p class="toc__empty">${q
         ? `По запросу «${escapeHTML(searchQuery.trim())}» закладок не найдено.`
-        : 'Закладок пока нет. В любой главе сделайте двойной клик (или долгое нажатие) по абзацу — он красиво выделится и появится здесь.'}</p>`;
+        : 'Закладок пока нет. В любой главе сделайте двойной клик (или долгое нажатие) по абзацу — он выделится и появится здесь.'}</p>`;
       return;
     }
 
@@ -200,7 +227,7 @@ function renderToc() {
   }
 
   if (!chapters.length) {
-    $('#toc').innerHTML = '<p class="toc__empty">Главы скоро появятся.</p>';
+    $('#toc').innerHTML = `<p class="toc__empty">${escapeHTML(upcoming || 'Главы скоро появятся.')}</p>`;
     return;
   }
 
@@ -227,19 +254,16 @@ function renderToc() {
     return;
   }
 
-  const numberedCount = chapters.filter((c) => !c.isPrologue).length;
+  const numberedCount = chapters.filter((c) => c.kind === 'chapter').length;
   const rows = list.map((ch) => {
     const st = statusOf(progress[ch.id]);
     const bmCount = bmCountByChapter.get(ch.id) || 0;
     const isMenuOpen = openMenuChapterId === ch.id;
-    const numMarkup = ch.isPrologue
-      ? '<span class="toc-row__num toc-row__num--prologue" aria-label="Пролог">◇</span>'
-      : `<span class="toc-row__num">${pad(ch.number)}</span>`;
     return `<li class="toc-item">
-      <a class="toc-row toc-row--${st.cls}${ch.isPrologue ? ' toc-row--prologue' : ''}" href="${chapterUrl(ch.id)}">
-        ${numMarkup}
+      <a class="toc-row toc-row--${st.cls} toc-row--${escapeHTML(ch.kind)}" href="${chapterUrl(ch.id)}">
+        ${numMarkupFor(ch)}
         <span class="toc-row__main">
-          <span class="toc-row__label">${escapeHTML(ch.label || '')}</span>
+          <span class="toc-row__label">${formatTitleHTML(ch.label || '')}</span>
           <span class="toc-row__title">${formatTitleHTML(ch.title)}</span>
           ${ch.japanese ? `<span class="toc-row__jp" lang="ja">${formatJapaneseHTML(ch.japanese)}</span>` : ''}
         </span>
