@@ -1,0 +1,24 @@
+{
+  "chapters": [
+    {
+      "id": "prologue-01",
+      "kind": "prologue",
+      "label": "Пролог первый",
+      "title": "Щит Святилища",
+      "japanese": "聖域の盾",
+      "file": "prologue-01.json",
+      "words": 1053
+    },
+    {
+      "id": "chapter-01",
+      "kind": "chapter",
+      "number": 1,
+      "label": "Глава первая",
+      "title": "Повторя т ь жизнь с Ведьмой в альтернативном мире",
+      "japanese": "魔女と重ねル異世界生活",
+      "file": "chapter-01.json",
+      "words": 10641
+    }
+  ],
+  "upcoming": "Следующая глава в работе"
+}

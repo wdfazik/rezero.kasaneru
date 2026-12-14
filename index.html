@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ayamatsu — Re:Zero · альтернативная история Гордыни</title>
-  <meta name="description" content="Ayamatsu — фанатский перевод ранобэ-версии альтернативной истории Гордыни (Pride IF) по Re:Zero. Оглавление, удобная читалка, закладки и настройки текста.">
-  <meta name="theme-color" content="#0e0b0b">
+  <title>Kasaneru — Re:Zero · альтернативная история Жадности</title>
+  <meta name="description" content="Kasaneru — фанатский перевод альтернативной истории Жадности по Re:Zero. Оглавление, удобная читалка, закладки и настройки текста.">
+  <meta name="theme-color" content="#0b0e0d">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ayamatsu — Re:Zero · Pride IF">
-  <meta property="og:description" content="Ошибаться с нуля в альтернативном мире. Альтернативная история Гордыни — глава за главой.">
+  <meta property="og:title" content="Kasaneru — Re:Zero · Greed IF">
+  <meta property="og:description" content="Альтернативная история Жадности. Читайте главу за главой.">
   <meta property="og:locale" content="ru_RU">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,9 +22,9 @@
 
   <header class="site-header">
     <div class="wrap site-header__row">
-      <a class="wordmark" href="./" aria-label="Ayamatsu — на главную">
+      <a class="wordmark" href="./" aria-label="Kasaneru — на главную">
         <span class="wordmark__re">Re:</span><span class="wordmark__jp" lang="ja">ゼロ</span>
-        <span class="wordmark__name">Ayamatsu</span>
+        <span class="wordmark__name">Kasaneru</span>
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="menu-toggle__bars" aria-hidden="true"></span><span class="sr-only">Меню</span>
@@ -41,42 +41,40 @@
     <section class="hero" data-enter aria-labelledby="hero-title">
       <div class="wrap hero__grid">
         <div class="hero__copy">
-          <p class="eyebrow enter-up">Фанатский перевод · Pride IF</p>
+          <p class="eyebrow enter-up">Фанатский перевод · Greed IF</p>
           <h1 class="hero__title" id="hero-title">
-            <span class="line"><span class="line__in">Ayamatsu</span></span>
-            <span class="hero__sub line"><span class="line__in">Альтернативная история Гордыни</span></span>
+            <span class="line"><span class="line__in">Kasaneru</span></span>
+            <span class="hero__sub line"><span class="line__in">Альтернативная история Жадности</span></span>
           </h1>
-          <p class="hero__lead enter-up">История о человеке, который так и не позвал на помощь — и сжёг целое королевство ради одной улыбки. Альтернативный путь Нацуки Субару — глава за главой, в формате, удобном для чтения.</p>
+          <p class="hero__lead enter-up">История о желании, которое не умеет останавливаться. Альтернативный путь Субару Нацуки — глава за главой, в формате, удобном для чтения.</p>
           <div class="hero__actions enter-up">
-            <a class="btn btn--primary" id="hero-start" href="#contents">
-              <span id="hero-start-label">Открыть оглавление</span>
+            <a class="btn btn--primary" id="hero-start" href="chapter.html?id=prologue-01">
+              <span id="hero-start-label">Начать чтение</span>
               <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
             </a>
-            <a class="btn btn--ghost" href="#contents">К оглавлению</a>
+            <a class="btn btn--ghost" href="#contents">Открыть оглавление</a>
           </div>
           <dl class="hero__facts enter-up" id="hero-facts">
-            <div><dt>Опубликовано</dt><dd data-fact="chapters">0 глав</dd></div>
-            <div><dt>Чтение</dt><dd data-fact="minutes">—</dd></div>
-            <div><dt>Последняя</dt><dd data-fact="latest">—</dd></div>
+            <div><dt>Опубликовано</dt><dd data-fact="chapters">1 глава</dd></div>
+            <div><dt>Чтение</dt><dd data-fact="minutes">≈ 6 минут</dd></div>
+            <div><dt>Последняя</dt><dd data-fact="latest">Щит Святилища</dd></div>
           </dl>
         </div>
 
         <div class="hero__art enter-art" aria-hidden="true">
-          <span class="hero__kanji" lang="ja">過つ</span>
+          <span class="hero__kanji" lang="ja">重ねる</span>
           <span class="ring ring--a"></span>
           <span class="ring ring--b"></span>
           <span class="ring ring--c"></span>
-          <svg class="emblem" viewBox="0 0 200 200">
-            <path class="emblem__flame" d="M100 18c18 30 47 50 47 90 0 31-21 57-47 64-26-7-47-33-47-64 0-40 29-60 47-90Z"/>
-            <path class="emblem__tongue" d="M72 52c-16 18-28 38-26 62 2 22 14 40 31 50-10-16-14-34-12-54 2-20 8-39 7-58Z"/>
-            <path class="emblem__tongue" d="M128 52c16 18 28 38 26 62-2 22-14 40-31 50 10-16 14-34 12-54-2-20-8-39-7-58Z"/>
-            <path class="emblem__core" d="M100 58c11 20 27 35 27 59 0 20-12 37-27 43-15-6-27-23-27-43 0-24 16-39 27-59Z"/>
-            <path class="emblem__star" d="M100 88l8 20 20 8-20 8-8 20-8-20-20-8 20-8 8-20Z"/>
-            <circle class="emblem__ember" cx="62" cy="40" r="3"/>
-            <circle class="emblem__ember" cx="142" cy="46" r="2.2"/>
-            <circle class="emblem__ember" cx="134" cy="24" r="1.8"/>
+          <svg class="butterfly" viewBox="0 0 200 200">
+            <path class="wing" d="M97 92C74 54 42 20 23 34 3 49 17 84 47 98c15 7 32 4 50 1Z"/>
+            <path class="wing" d="M103 92c23-38 55-72 74-58 20 15 6 50-24 64-15 7-32 4-50 1Z"/>
+            <path class="wing wing--low" d="M96 103c-29-3-60 5-65 27-5 24 31 42 47 24 12-13 15-32 18-51Z"/>
+            <path class="wing wing--low" d="M104 103c29-3 60 5 65 27 5 24-31 42-47 24-12-13-15-32-18-51Z"/>
+            <path class="butterfly__body" d="M97 78c-4 18-4 45 3 60 7-15 7-42 3-60Z"/>
+            <path class="butterfly__antennae" d="M99 81C93 69 84 65 77 62m24 19c6-12 15-16 22-19"/>
           </svg>
-          <span class="hero__seal" lang="ja">傲慢</span>
+          <span class="hero__seal" lang="ja">強欲</span>
         </div>
       </div>
     </section>
@@ -85,12 +83,12 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="contents-title">Оглавление</h2>
-          <p class="section-head__meta" id="contents-meta">Главы по порядку. Прогресс и закладки сохраняются в этом браузере.</p>
+          <p class="section-head__meta" id="contents-meta">Главы по порядку. Прогресс чтения сохраняется в этом браузере.</p>
         </div>
         <div class="toc-col">
           <div class="toc-controls" id="toc-controls"></div>
           <div class="toc" id="toc">
-            <noscript><p class="toc__empty">Для отображения оглавления нужен JavaScript.</p></noscript>
+            <noscript><p class="toc__empty">Для оглавления нужен JavaScript. Пролог можно открыть напрямую: <a class="link" href="chapter.html?id=prologue-01">«Щит Святилища»</a>.</p></noscript>
           </div>
         </div>
       </div>
@@ -100,8 +98,8 @@
       <div class="about__pin">
         <div class="wrap about__grid">
           <h2 class="about__title" id="about-title">О проекте</h2>
-          <p class="about__statement" data-highlight>Шаг за шагом. Ошибка за ошибкой. Ayamatsu — по-японски «ошибаться, сбиваться с пути»: одна неверная развилка в самом начале, и целый мир обращается в пепел.</p>
-          <p class="about__text">Фанатский перевод ранобэ-версии альтернативной истории Гордыни (Pride IF) по Re:Zero — «Ошибаться с нуля в альтернативном мире». Без рекламы и регистрации: открыли главу — читаете. Размер шрифта, ширина колонки и тема настраиваются под вас, а место, где вы остановились, сохраняется само.</p>
+          <p class="about__statement" data-highlight>Петля за петлёй. Желание за желанием. Kasaneru — по-японски «наслаивать»: каждый новый круг ложится поверх прежнего, и ни один не стирается до конца.</p>
+          <p class="about__text">Фанатский перевод альтернативной истории Жадности по Re:Zero. Без рекламы и регистрации: открыли главу — читаете. Размер шрифта, ширина колонки и тема настраиваются под вас, а место, где вы остановились, сохраняется само.</p>
         </div>
       </div>
     </section>
@@ -109,7 +107,7 @@
 
   <footer class="site-footer">
     <div class="wrap site-footer__row">
-      <a class="footer-brand" href="./">Ayamatsu <span>Re:Zero · Pride IF</span></a>
+      <a class="footer-brand" href="./">Kasaneru <span>Re:Zero · Greed IF</span></a>
       <p class="site-footer__note">Неофициальный фанатский перевод. Re:Zero и его персонажи принадлежат Таппэю Нагацуки и KADOKAWA.</p>
       <a class="nav-link" href="#top">Наверх</a>
     </div>
