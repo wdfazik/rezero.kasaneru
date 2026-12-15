@@ -3,7 +3,7 @@ import {
   getBookmarks, toggleBookmark, removeBookmark,
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
-} from './common.js?v=3';
+} from './common.js?v=4';
 
 initSettings();
 
@@ -80,7 +80,22 @@ function render(ch, catalog) {
   const titleEl = $('#chapter-title');
   titleEl.innerHTML = formatTitleHTML(ch.title, ch.japanese);
   titleEl.classList.toggle('chapter__title--long', (ch.title || '').length > 26);
-  $('#chapter-jp').innerHTML = formatJapaneseHTML(ch.japanese || '');
+  const jpEl = $('#chapter-jp');
+  jpEl.innerHTML = formatJapaneseHTML(ch.japanese || '');
+
+  // Trigger glitch entrance burst on chapter open, then hand off to continuous echo drift.
+  if (titleEl.querySelector('.tf-glyph') || jpEl.querySelector('.jp-kana')) {
+    titleEl.classList.remove('is-glitching');
+    jpEl.classList.remove('is-glitching');
+    void titleEl.offsetWidth;
+    titleEl.classList.add('is-glitching');
+    jpEl.classList.add('is-glitching');
+    const glyphCount = titleEl.querySelectorAll('.tf-glyph').length;
+    setTimeout(() => {
+      titleEl.classList.remove('is-glitching');
+      jpEl.classList.remove('is-glitching');
+    }, 950 + glyphCount * 42);
+  }
 
   const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;
   $('#chapter-meta').textContent =

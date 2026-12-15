@@ -3,7 +3,7 @@ import {
   getBookmarks, removeBookmark, minutesFor, minutesLabel, plural,
   escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings, initMenu,
   reducedMotion, showToast,
-} from './common.js?v=3';
+} from './common.js?v=4';
 
 initMenu();
 initSettings();
