@@ -78,14 +78,14 @@ function render(ch, catalog) {
   const label = ch.label || ch.subtitle || (ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`);
   $('#chapter-eyebrow').textContent = label;
   const titleEl = $('#chapter-title');
-  titleEl.innerHTML = formatTitleHTML(ch.title);
+  titleEl.innerHTML = formatTitleHTML(ch.title, ch.japanese);
   titleEl.classList.toggle('chapter__title--long', (ch.title || '').length > 26);
   $('#chapter-jp').innerHTML = formatJapaneseHTML(ch.japanese || '');
 
   const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;
   $('#chapter-meta').textContent =
     `${kindPrefix} · ${minutesLabel(min)} · ${formatNumber(totalWords)} ${plural(totalWords, 'слово', 'слова', 'слов')}`;
-  $('#bar-title').innerHTML = formatTitleHTML(ch.title);
+  $('#bar-title').innerHTML = formatTitleHTML(ch.title, ch.japanese);
 
   body.replaceChildren(renderLines(lines));
   sectionEls = [...body.querySelectorAll('.section-num')];
@@ -671,7 +671,7 @@ function pagerCard(ch, dir) {
   const sub = ch.isPrologue ? `${label} · Пролог` : `${label} · Глава ${ch.number}`;
   return `<a class="pager__card pager__card--${dir}" href="${chapterUrl(ch.id)}" rel="${dir}">
     <span class="pager__dir">${sub}</span>
-    <span class="pager__title">${formatTitleHTML(ch.title)}</span>
+    <span class="pager__title">${formatTitleHTML(ch.title, ch.japanese)}</span>
     <svg class="arrow${dir === 'prev' ? ' arrow--back' : ''}" viewBox="0 0 20 20" aria-hidden="true"><path d="${dir === 'prev' ? 'M16 10H5m4-4-4 4 4 4' : 'M4 10h11m-4-4 4 4-4 4'}"/></svg>
   </a>`;
 }

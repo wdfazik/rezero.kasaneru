@@ -336,8 +336,23 @@ export function escapeHTML(s) {
 const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,})|(?<![А-ЯЁа-яё])([А-ЯЁ]?[а-яё]+)([А-ЯЁ]+)|(?<![А-ЯЁа-яё])([А-ЯЁ]{3,}))(?=\s|$|[.,!?;:»"—–-])/g;
 const KATAKANA_RE = /([\u30A0-\u30FF]+)/g;
 
-export function formatTitleHTML(title) {
-  const src = String(title || '');
+function applyKatakanaFallback(src, japanese) {
+  if (!japanese || FRACTURE_RE.test(src)) {
+    FRACTURE_RE.lastIndex = 0;
+    return src;
+  }
+  FRACTURE_RE.lastIndex = 0;
+  const kanaCount = (String(japanese).match(/[\u30A0-\u30FF]/g) || []).length;
+  if (!kanaCount) return src;
+  const tailLen = kanaCount >= 4 ? 9 : kanaCount * 2;
+  return src.replace(/(?<![А-ЯЁа-яё])Повторять(?=\s|$|[.,!?;:»"—–-])/, (word) => {
+    const cut = Math.max(0, word.length - tailLen);
+    return word.slice(0, cut) + word.slice(cut).toUpperCase();
+  });
+}
+
+export function formatTitleHTML(title, japanese = '') {
+  const src = applyKatakanaFallback(String(title || ''), japanese);
   let out = '';
   let last = 0;
   for (const m of src.matchAll(FRACTURE_RE)) {

@@ -67,7 +67,7 @@ function renderFacts({ chapters }) {
   facts.querySelector('[data-fact="chapters"]').textContent = countText;
   facts.querySelector('[data-fact="minutes"]').textContent = `≈ ${minutesLabel(minutesFor(words))}`;
   const latestEl = facts.querySelector('[data-fact="latest"]');
-  if (latest) latestEl.innerHTML = formatTitleHTML(latest.title);
+  if (latest) latestEl.innerHTML = formatTitleHTML(latest.title, latest.japanese);
   else latestEl.textContent = '—';
   $('#contents-meta').textContent =
     `${countText} · ≈ ${minutesLabel(minutesFor(words))} чтения. Прогресс и закладки сохраняются в этом браузере.`;
@@ -241,7 +241,7 @@ function renderToc() {
         ${numMarkup}
         <span class="toc-row__main">
           <span class="toc-row__label">${escapeHTML(ch.label || '')}</span>
-          <span class="toc-row__title">${formatTitleHTML(ch.title)}</span>
+          <span class="toc-row__title">${formatTitleHTML(ch.title, ch.japanese)}</span>
           ${ch.japanese ? `<span class="toc-row__jp" lang="ja">${formatJapaneseHTML(ch.japanese)}</span>` : ''}
         </span>
         <span class="toc-row__meta">
