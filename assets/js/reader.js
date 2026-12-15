@@ -3,7 +3,7 @@ import {
   getBookmarks, toggleBookmark, removeBookmark,
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
-} from './common.js';
+} from './common.js?v=2';
 
 initSettings();
 
@@ -35,7 +35,7 @@ loadCatalog()
     const id = params.get('id') || catalog.chapters[0]?.id;
     const meta = catalog.chapters.find((c) => c.id === id);
     if (!meta) return notFound(id);
-    const res = await fetch(`data/chapters/${meta.file || meta.id + '.json'}`);
+    const res = await fetch(`data/chapters/${meta.file || meta.id + '.json'}`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     current = { ...meta, ...data, index: meta.index, isPrologue: meta.isPrologue, number: meta.number };
