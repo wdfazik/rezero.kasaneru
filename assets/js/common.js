@@ -331,7 +331,9 @@ export function escapeHTML(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,}))(?=\s|$|[.,!?;:»"])/g;
+// Matches both uppercase fracture runs ("ПовторяТЬ", "ПовтоРЯТЬ", "ПовТОРЯТЬ", "ПОВТОРЯТЬ")
+// and legacy spaced-out letters ("Повторя т ь", "П о в т о р я т ь").
+const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,})|(?<![А-ЯЁа-яё])([А-ЯЁ]?[а-яё]+)([А-ЯЁ]+)|(?<![А-ЯЁа-яё])([А-ЯЁ]{3,}))(?=\s|$|[.,!?;:»"—–-])/g;
 const KATAKANA_RE = /([\u30A0-\u30FF]+)/g;
 
 export function formatTitleHTML(title) {
@@ -340,9 +342,10 @@ export function formatTitleHTML(title) {
   let last = 0;
   for (const m of src.matchAll(FRACTURE_RE)) {
     if (m.index > last) out += escapeHTML(src.slice(last, m.index));
-    const stem = m[1] || '';
-    const tailRaw = m[2] || m[3] || '';
-    const letters = tailRaw.trim().split(/\s+/).filter(Boolean);
+    const stem = m[1] || m[4] || '';
+    const letters = (m[2] || m[3])
+      ? (m[2] || m[3]).trim().split(/\s+/).filter(Boolean)
+      : [...(m[5] || m[6] || '')];
     const spoken = stem + letters.join('');
     const glyphs = letters
       .map((ch, i) => {
