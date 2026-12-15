@@ -279,6 +279,29 @@ def split_header_and_body(
     return detected, normalize_body(body)
 
 
+KATAKANA_RE = re.compile(r"[\u30A0-\u30FF]")
+POVTORYAT_RE = re.compile(r"(?<![А-ЯЁа-яё])Повторять(?=\s|$|[.,!?;:»\"—–-])", re.IGNORECASE)
+
+
+def format_fractured_title(title: str, japanese: str) -> str:
+    """Convert Greed IF 'Повторять' chapter titles to space-separated fracture format
+    mirroring the katakana progression (重ねル -> Повторя т ь, ..., カサネル -> П о в т о р я т ь).
+    """
+    kana_count = len(KATAKANA_RE.findall(japanese or ""))
+    if not kana_count:
+        return title
+    tail_len = 9 if kana_count >= 4 else kana_count * 2
+
+    def _repl(match: re.Match[str]) -> str:
+        word = "Повторять"
+        cut = max(0, len(word) - tail_len)
+        stem = word[:cut]
+        tail = " ".join(word[cut:])
+        return f"{stem} {tail}" if stem else tail
+
+    return POVTORYAT_RE.sub(_repl, title)
+
+
 def infer_kind(chapter_id: str, label: str, title: str = "") -> str:
     low_id = chapter_id.lower()
     low_label = label.lower()
@@ -357,6 +380,7 @@ def split_book_chapters(items: list[tuple[str, str]]) -> list[dict]:
         if not ch["title"] and ch["label"]:
             ch["title"] = ch["label"]
             ch["label"] = ""
+        ch["title"] = format_fractured_title(ch["title"], ch["japanese"])
         kind = infer_kind("", ch["label"], ch["title"])
         counts[kind] += 1
         ch["kind"] = kind
@@ -578,6 +602,8 @@ def main(argv: list[str] | None = None) -> int:
     title = args.title or detected.get("title") or args.docx.stem
     label = args.label if args.label is not None else detected.get("subtitle", "")
     japanese = args.japanese if args.japanese is not None else detected.get("japanese", "")
+    if not args.title:
+        title = format_fractured_title(title, japanese)
     kind = args.kind or infer_kind(chapter_id, label, title)
 
     if args.interactive:

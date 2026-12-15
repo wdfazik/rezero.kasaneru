@@ -331,8 +331,8 @@ export function escapeHTML(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Matches both uppercase fracture runs ("ПовторяТЬ", "ПовтоРЯТЬ", "ПовТОРЯТЬ", "ПОВТОРЯТЬ")
-// and legacy spaced-out letters ("Повторя т ь", "П о в т о р я т ь").
+// Matches space-separated fracture letters ("Повторя т ь", "Повто р я т ь", "Пов т о р я т ь",
+// "П о в т о р я т ь") and uppercase fracture runs ("ПовторяТЬ".."ПОВТОРЯТЬ").
 const FRACTURE_RE = /(?:([А-ЯЁа-яё]{2,})((?:\s+[А-ЯЁа-яё]){2,}|\s+[ьъ])|(?<![А-ЯЁа-яё])([А-ЯЁа-яё](?:\s+[А-ЯЁа-яё]){2,})|(?<![А-ЯЁа-яё])([А-ЯЁ]?[а-яё]+)([А-ЯЁ]+)|(?<![А-ЯЁа-яё])([А-ЯЁ]{3,}))(?=\s|$|[.,!?;:»"—–-])/g;
 const KATAKANA_RE = /([\u30A0-\u30FF]+)/g;
 
@@ -347,7 +347,9 @@ function applyKatakanaFallback(src, japanese) {
   const tailLen = kanaCount >= 4 ? 9 : kanaCount * 2;
   return src.replace(/(?<![А-ЯЁа-яё])Повторять(?=\s|$|[.,!?;:»"—–-])/, (word) => {
     const cut = Math.max(0, word.length - tailLen);
-    return word.slice(0, cut) + word.slice(cut).toUpperCase();
+    const stem = word.slice(0, cut);
+    const tail = [...word.slice(cut)].join(' ');
+    return stem ? `${stem} ${tail}` : tail;
   });
 }
 
