@@ -1,0 +1,80 @@
+{
+  "chapters": [
+    {
+      "id": "prologue-01",
+      "kind": "prologue",
+      "label": "Пролог первый",
+      "title": "Щит Святилища",
+      "japanese": "聖域の盾",
+      "file": "prologue-01.json",
+      "words": 1053
+    },
+    {
+      "id": "chapter-01",
+      "kind": "chapter",
+      "label": "Глава первая",
+      "title": "Повторять жизнь с Ведьмой в альтернативном мире",
+      "japanese": "魔女と重ねル異世界生活",
+      "file": "chapter-01.json",
+      "words": 10631,
+      "number": 1
+    },
+    {
+      "id": "prologue-02",
+      "kind": "prologue",
+      "label": "Пролог второй",
+      "title": "Повелительница Зверодемонов",
+      "japanese": "魔獣使い",
+      "file": "prologue-02.json",
+      "words": 977
+    },
+    {
+      "id": "chapter-02",
+      "kind": "chapter",
+      "label": "Глава вторая",
+      "title": "Повторять жизнь с Ведьмой в альтернативном мире",
+      "japanese": "魔女と重ネル異世界生活",
+      "file": "chapter-02.json",
+      "words": 11215,
+      "number": 2
+    },
+    {
+      "id": "prologue-03",
+      "kind": "prologue",
+      "label": "Пролог третий",
+      "title": "Всемогущий дворецкий",
+      "japanese": "万能家令",
+      "file": "prologue-03.json",
+      "words": 1014
+    },
+    {
+      "id": "chapter-03",
+      "kind": "chapter",
+      "label": "Глава третья",
+      "title": "Повторять жизнь с Ведьмой в альтернативном мире",
+      "japanese": "魔女とかサネル異世界生活",
+      "file": "chapter-03.json",
+      "words": 9551,
+      "number": 3
+    },
+    {
+      "id": "prologue-04",
+      "kind": "prologue",
+      "label": "Пролог четвёртый",
+      "title": "Ро Короля-Льва",
+      "japanese": "獅子王の系譜",
+      "file": "prologue-04.json",
+      "words": 1313
+    },
+    {
+      "id": "chapter-04",
+      "kind": "chapter",
+      "label": "Глава четвёртая",
+      "title": "Повторять жизнь с Ведьмой в альтернативном мире",
+      "japanese": "魔女とカサネル異世界生活",
+      "file": "chapter-04.json",
+      "words": 16626,
+      "number": 4
+    }
+  ]
+}
