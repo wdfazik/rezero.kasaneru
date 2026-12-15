@@ -3,7 +3,7 @@ import {
   getBookmarks, toggleBookmark, removeBookmark,
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
-} from './common.js?v=4';
+} from './common.js?v=5';
 
 initSettings();
 
@@ -94,7 +94,7 @@ function render(ch, catalog) {
     setTimeout(() => {
       titleEl.classList.remove('is-glitching');
       jpEl.classList.remove('is-glitching');
-    }, 950 + glyphCount * 42);
+    }, 460 + glyphCount * 24);
   }
 
   const kindPrefix = ch.isPrologue ? 'Пролог' : `Глава ${ch.number}`;

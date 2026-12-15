@@ -601,10 +601,10 @@ a.toc-row::before {
     animation: jp-echo 3.6s ease-in-out infinite;
   }
   .is-glitching .tf-glyph {
-    animation: tf-glitch-in 0.9s cubic-bezier(.22, .61, .36, 1) calc(var(--i, 0) * 42ms) 1 both;
+    animation: tf-glitch-in 0.42s ease-out calc(var(--i, 0) * 24ms) 1 both;
   }
   .is-glitching .jp-kana {
-    animation: jp-glitch-in 0.85s cubic-bezier(.22, .61, .36, 1) 1 both;
+    animation: jp-glitch-in 0.42s ease-out 1 both;
   }
 }
 @keyframes tf-echo {
@@ -646,70 +646,49 @@ a.toc-row::before {
 }
 @keyframes tf-glitch-in {
   0% {
-    opacity: 0;
-    transform: translate(-.24em, .16em) skewX(-18deg) scaleY(1.12);
-    text-shadow: .22em 0 0 var(--seal), -.22em 0 0 var(--accent);
+    opacity: calc(var(--base-op) * .74);
+    transform: translate(-.055em, calc(var(--dy, 0em) + .03em));
+    text-shadow: .09em 0 0 color-mix(in srgb, var(--seal) 48%, transparent),
+                 -.08em 0 0 color-mix(in srgb, var(--accent) 36%, transparent);
   }
-  16% {
-    opacity: 1;
-    transform: translate(.20em, -.14em) skewX(14deg) scaleY(.92);
-    text-shadow: -.20em .05em 0 var(--seal), .18em -.05em 0 var(--accent);
+  28% {
+    opacity: var(--base-op);
+    transform: translate(.045em, calc(var(--dy, 0em) - .025em));
+    text-shadow: -.08em .02em 0 color-mix(in srgb, var(--seal) 42%, transparent),
+                 .07em -.02em 0 color-mix(in srgb, var(--accent) 32%, transparent);
   }
-  30% {
-    opacity: .28;
-    transform: translate(-.16em, .10em) skewX(-12deg);
-    text-shadow: .18em -.04em 0 var(--accent), -.16em .04em 0 var(--seal);
-  }
-  46% {
-    opacity: .96;
-    transform: translate(.12em, -.09em) skewX(8deg);
-    text-shadow: -.14em .03em 0 var(--seal), .14em -.03em 0 var(--accent);
-  }
-  62% {
-    opacity: .48;
-    transform: translate(-.08em, .06em) skewX(-5deg);
-    text-shadow: .12em 0 0 var(--accent), -.10em 0 0 var(--seal);
-  }
-  78% {
-    opacity: .94;
-    transform: translate(.05em, calc(var(--dy, 0em) - .05em)) skewX(2deg);
-    text-shadow: -.08em .03em 0 color-mix(in srgb, var(--seal) 45%, transparent),
-                 .08em -.03em 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  58% {
+    opacity: calc(var(--base-op) * .84);
+    transform: translate(-.022em, calc(var(--dy, 0em) + .015em));
+    text-shadow: .06em -.02em 0 color-mix(in srgb, var(--accent) 34%, transparent),
+                 -.05em .02em 0 color-mix(in srgb, var(--seal) 28%, transparent);
   }
   100% {
     opacity: var(--base-op);
-    transform: translate(0, var(--dy, 0em)) skewX(0deg);
+    transform: translate(0, var(--dy, 0em));
     text-shadow: .08em -.05em 0 color-mix(in srgb, var(--accent) 32%, transparent);
   }
 }
 @keyframes jp-glitch-in {
   0% {
-    opacity: 0;
-    transform: translate(-.22em, .08em) skewX(-16deg);
-    text-shadow: .20em 0 0 var(--seal), -.20em 0 0 var(--accent);
+    opacity: .72;
+    transform: translate(-.05em, .02em);
+    text-shadow: .09em 0 8px color-mix(in srgb, var(--seal) 52%, transparent),
+                 -.08em 0 6px color-mix(in srgb, var(--accent) 34%, transparent);
   }
-  20% {
-    opacity: 1;
-    transform: translate(.18em, -.08em) skewX(12deg);
-    text-shadow: -.18em 0 12px var(--seal), .16em 0 8px var(--accent);
+  35% {
+    opacity: .96;
+    transform: translate(.04em, -.02em);
+    text-shadow: -.07em 0 10px color-mix(in srgb, var(--seal) 44%, transparent),
+                 .06em 0 6px color-mix(in srgb, var(--accent) 28%, transparent);
   }
-  38% {
-    opacity: .32;
-    transform: translate(-.12em, .05em) skewX(-8deg);
-    text-shadow: .14em 0 10px var(--accent), -.14em 0 10px var(--seal);
-  }
-  58% {
-    opacity: .95;
-    transform: translate(.08em, -.04em) skewX(5deg);
-    text-shadow: -.10em 0 14px var(--seal), .10em 0 8px var(--accent);
-  }
-  78% {
-    opacity: .68;
-    transform: translate(-.04em, .02em) skewX(-2deg);
+  70% {
+    opacity: .84;
+    transform: translate(-.018em, .01em);
   }
   100% {
     opacity: .96;
-    transform: translate(0, 0) skewX(0deg);
+    transform: translate(0, 0);
     text-shadow: 0 0 12px color-mix(in srgb, var(--seal) 28%, transparent);
   }
 }
