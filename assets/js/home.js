@@ -4,10 +4,12 @@ import {
   escapeHTML, formatTitleHTML, formatJapaneseHTML, initSettings, initMenu,
   reducedMotion, showToast,
 } from './common.js?v=5';
+import { initOstUI, bindHomeOst } from './ost.js?v=6';
 
 initMenu();
 initSettings();
 initHighlight();
+initOstUI().then(() => bindHomeOst());
 
 let catalogData = null;
 let activeFilter = 'all'; // 'all' | 'unread' | 'bookmarks'

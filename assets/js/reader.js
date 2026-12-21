@@ -4,8 +4,10 @@ import {
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
 } from './common.js?v=5';
+import { initOstUI, bindChapterOst } from './ost.js?v=6';
 
 initSettings();
+initOstUI();
 
 const params = new URLSearchParams(location.search);
 const jumpParam = params.has('p') ? Number(params.get('p')) : -1;
@@ -115,6 +117,7 @@ function render(ch, catalog) {
   initProgress(ch);
   initBarTitle();
   initKeys(ch, catalog);
+  bindChapterOst(ch.id, body);
 }
 
 const INLINE_RE = /\*\*\*([^*\s][^*]*?[^*\s]|[^*\s])\*\*\*|\*\*([^*\s][^*]*?[^*\s]|[^*\s])\*\*|\*([^*\s][^*]*?[^*\s]|[^*\s])\*/g;

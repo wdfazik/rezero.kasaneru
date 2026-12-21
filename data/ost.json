@@ -1,0 +1,148 @@
+{
+  "homeTrack": "01-kasaneru-prologue",
+  "tracks": [
+    {
+      "id": "00-preparation-phase",
+      "num": "00",
+      "title": "[Preparation Phase]",
+      "subtitle": "Подготовка",
+      "file": "assets/audio/00-preparation-phase.mp3",
+      "duration": 21
+    },
+    {
+      "id": "01-kasaneru-prologue",
+      "num": "01",
+      "title": "Kasaneru (Prologue)",
+      "subtitle": "Главная тема · Петли Жадности",
+      "file": "assets/audio/01-kasaneru-prologue.mp3",
+      "duration": 86
+    },
+    {
+      "id": "02-i-saw-a-dream",
+      "num": "02",
+      "title": "I saw a dream",
+      "subtitle": "Сон без конца",
+      "file": "assets/audio/02-i-saw-a-dream.mp3",
+      "duration": 86
+    },
+    {
+      "id": "03-whats-the-weather",
+      "num": "03",
+      "title": "What's the weather",
+      "subtitle": "Утро в особняке · Петра",
+      "file": "assets/audio/03-whats-the-weather.mp3",
+      "duration": 61
+    },
+    {
+      "id": "04-tea-party",
+      "num": "04",
+      "title": "Tea party",
+      "subtitle": "Чаепитие с Ехидной",
+      "file": "assets/audio/04-tea-party.mp3",
+      "duration": 97
+    },
+    {
+      "id": "05-fate-of-a-spirit",
+      "num": "05",
+      "title": "The fate of a spirit (Beatrice)",
+      "subtitle": "Судьба духа · Беатрис",
+      "file": "assets/audio/05-fate-of-a-spirit.mp3",
+      "duration": 103
+    },
+    {
+      "id": "06-puppet-master",
+      "num": "06",
+      "title": "The puppet master (Roswaal)",
+      "subtitle": "Кукловод · Розвааль",
+      "file": "assets/audio/06-puppet-master.mp3",
+      "duration": 73
+    },
+    {
+      "id": "07-a-servant",
+      "num": "07",
+      "title": "A servant (Ram)",
+      "subtitle": "Служанка · Рам",
+      "file": "assets/audio/07-a-servant.mp3",
+      "duration": 116
+    },
+    {
+      "id": "08-amethyst-eyes",
+      "num": "08",
+      "title": "Her amethyst eyes (Emilia)",
+      "subtitle": "Аметистовые глаза · Эмилия",
+      "file": "assets/audio/08-amethyst-eyes.mp3",
+      "duration": 180
+    },
+    {
+      "id": "09-behead-me",
+      "num": "09",
+      "title": "Behead me (Elsa)",
+      "subtitle": "Отруби мне голову · Эльза",
+      "file": "assets/audio/09-behead-me.mp3",
+      "duration": 89
+    },
+    {
+      "id": "10-weather-is-fine",
+      "num": "10",
+      "title": "The weather is fine",
+      "subtitle": "Погода чудесная",
+      "file": "assets/audio/10-weather-is-fine.mp3",
+      "duration": 118
+    },
+    {
+      "id": "11-why-must-love-fade",
+      "num": "11",
+      "title": "Why must love fade (Echidna. Epilogue)",
+      "subtitle": "Почему же любовь всегда угасает · Эпилог",
+      "file": "assets/audio/11-why-must-love-fade.mp3",
+      "duration": 290
+    }
+  ],
+  "cues": {
+    "prologue-01": [
+      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Щит Святилища" }
+    ],
+    "chapter-01": [
+      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Петля в Святилище" },
+      { "p": 17, "track": "04-tea-party", "scene": "Встреча с Ехидной и контракт" },
+      { "p": 249, "track": "01-kasaneru-prologue", "scene": "План в действии" },
+      { "p": 369, "track": "04-tea-party", "scene": "Смех Ведьмы Жадности" }
+    ],
+    "prologue-02": [
+      { "p": 0, "track": "09-behead-me", "scene": "Повелительница Зверодемонов" }
+    ],
+    "chapter-02": [
+      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Смерть в горах" },
+      { "p": 22, "track": "04-tea-party", "scene": "Чаепитие и утешение Ехидны" },
+      { "p": 290, "track": "06-puppet-master", "scene": "Разговор с Розваалем" },
+      { "p": 362, "track": "09-behead-me", "scene": "Мейли и Эльза" },
+      { "p": 455, "track": "04-tea-party", "scene": "Зелёный луг Замка Снов" }
+    ],
+    "prologue-03": [
+      { "p": 0, "track": "06-puppet-master", "scene": "Всемогущий дворецкий" }
+    ],
+    "chapter-03": [
+      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Внезапная смерть" },
+      { "p": 16, "track": "04-tea-party", "scene": "Догадки на чаепитии" },
+      { "p": 244, "track": "07-a-servant", "scene": "Разговор с Рам" },
+      { "p": 269, "track": "06-puppet-master", "scene": "Ловушка Клинда" },
+      { "p": 441, "track": "04-tea-party", "scene": "После засады" }
+    ],
+    "prologue-04": [
+      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Род Короля-Льва" }
+    ],
+    "chapter-04": [
+      { "p": 0, "track": "02-i-saw-a-dream", "scene": "Сон. Мне снился сон." },
+      { "p": 35, "track": "04-tea-party", "scene": "Утреннее чаепитие с Ехидной" },
+      { "p": 134, "track": "03-whats-the-weather", "scene": "Утро с Петрой и бой во дворе" },
+      { "p": 302, "track": "05-fate-of-a-spirit", "scene": "Запретная библиотека · Беатрис" },
+      { "p": 365, "track": "06-puppet-master", "scene": "Встреча в коридоре · Розвааль" },
+      { "p": 400, "track": "07-a-servant", "scene": "Спальня Рем и разговор с Рам" },
+      { "p": 485, "track": "08-amethyst-eyes", "scene": "Комната Эмилии" },
+      { "p": 579, "track": "09-behead-me", "scene": "Ужин и клинок Эльзы" },
+      { "p": 673, "track": "04-tea-party", "scene": "Снова в Замке Снов" },
+      { "p": 743, "track": "10-weather-is-fine", "scene": "Возвращение в утро · Погода чудесная" },
+      { "p": 761, "track": "11-why-must-love-fade", "scene": "Эпилог · Ехидна" }
+    ]
+  }
+}
