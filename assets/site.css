@@ -557,7 +557,7 @@ a.toc-row::before {
   opacity: .75;
 }
 
-/* Creative Greed IF phonetic fracture typography (mirroring 重ねル -> カサネル) */
+/* Creative Greed IF phonetic fracture typography — «Отзвук Петли» (Loop Resonance / Ink Afterimage) */
 .tf-word {
   display: inline-flex;
   align-items: baseline;
@@ -577,119 +577,134 @@ a.toc-row::before {
   font-size: .74em;
   letter-spacing: .04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--seal) 56%, var(--ink));
-  --base-op: clamp(.60, calc(.94 - var(--i, 0) * .038), .96);
+  --ink-rest: color-mix(in srgb, var(--seal) 48%, var(--ink));
+  --ink-peak: color-mix(in srgb, var(--seal) 66%, var(--ink));
+  --ink-header-peak: color-mix(in srgb, var(--seal) 74%, var(--ink));
+  color: var(--ink-rest);
+  --base-op: clamp(.74, calc(.94 - var(--i, 0) * .024), .94);
   opacity: var(--base-op);
   transform: translateY(var(--dy, 0em));
-  text-shadow: .08em -.05em 0 color-mix(in srgb, var(--accent) 32%, transparent);
-  will-change: transform, opacity;
+  text-shadow: .045em -.02em 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .jp-kana {
   display: inline-block;
   color: var(--seal);
   font-family: var(--f-ui);
   font-weight: 600;
-  text-shadow: 0 0 12px color-mix(in srgb, var(--seal) 28%, transparent);
-  will-change: transform, opacity;
+  opacity: .92;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--seal) 20%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tf-glyph {
-    animation: tf-echo 3.2s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -0.38s);
+  /* TOC: zero spatial movement — calm ink-lumen & soft afterimage breath */
+  .toc-row__title .tf-glyph {
+    animation: tf-breath-toc 7.2s cubic-bezier(.37, 0, .63, 1) infinite;
+    animation-delay: calc(var(--i, 0) * -0.24s);
   }
-  .jp-kana {
-    animation: jp-echo 3.6s ease-in-out infinite;
+  .toc-row__jp .jp-kana {
+    animation: jp-breath-toc 7.6s cubic-bezier(.37, 0, .63, 1) infinite;
   }
-  .is-glitching .tf-glyph {
-    animation: tf-glitch-in 0.42s ease-out calc(var(--i, 0) * 24ms) 1 both;
+
+  /* Chapter Header: layered afterimage + whisper-subtle vertical float */
+  .chapter__title .tf-glyph {
+    will-change: transform, opacity;
+    animation: tf-breath-header 6.4s cubic-bezier(.37, 0, .63, 1) infinite;
+    animation-delay: calc(var(--i, 0) * -0.22s);
   }
-  .is-glitching .jp-kana {
-    animation: jp-glitch-in 0.42s ease-out 1 both;
+  .chapter__jp .jp-kana {
+    will-change: transform, opacity;
+    animation: jp-breath-header 6.8s cubic-bezier(.37, 0, .63, 1) infinite;
+  }
+
+  /* Chapter Header entrance: monotonic convergence -> seamless idle handoff */
+  .chapter__title.is-entering .tf-glyph {
+    animation:
+      tf-converge .85s var(--ease-enter) calc(var(--i, 0) * 55ms) 1 backwards,
+      tf-breath-header 6.4s cubic-bezier(.37, 0, .63, 1) calc(.85s + var(--i, 0) * 55ms) infinite;
+  }
+  .chapter__jp.is-entering .jp-kana {
+    animation:
+      jp-converge .9s var(--ease-enter) 100ms 1 backwards,
+      jp-breath-header 6.8s cubic-bezier(.37, 0, .63, 1) 1s infinite;
   }
 }
-@keyframes tf-echo {
+@keyframes tf-breath-toc {
   0%, 100% {
+    color: var(--ink-rest);
     opacity: var(--base-op);
-    transform: translate(0, var(--dy, 0em)) rotate(0deg);
-    text-shadow: .08em -.05em 0 color-mix(in srgb, var(--accent) 32%, transparent);
+    text-shadow: .045em -.02em 2px color-mix(in srgb, var(--accent) 18%, transparent);
   }
-  33% {
-    opacity: calc(var(--base-op) - .18);
-    transform: translate(.035em, calc(var(--dy, 0em) - .11em)) rotate(-1.8deg);
-    text-shadow: -.09em .06em 0 color-mix(in srgb, var(--seal) 34%, transparent),
-                 .06em -.04em 0 color-mix(in srgb, var(--accent) 26%, transparent);
-  }
-  67% {
-    opacity: calc(var(--base-op) - .06);
-    transform: translate(-.03em, calc(var(--dy, 0em) + .08em)) rotate(1.4deg);
-    text-shadow: .09em .04em 0 color-mix(in srgb, var(--accent) 30%, transparent),
-                 -.05em -.05em 0 color-mix(in srgb, var(--seal) 24%, transparent);
+  50% {
+    color: var(--ink-peak);
+    opacity: calc(var(--base-op) - .10);
+    text-shadow: .075em -.02em 4px color-mix(in srgb, var(--seal) 28%, transparent);
   }
 }
-@keyframes jp-echo {
+@keyframes jp-breath-toc {
   0%, 100% {
-    opacity: .96;
-    transform: translateY(0);
-    text-shadow: 0 0 10px color-mix(in srgb, var(--seal) 26%, transparent);
-  }
-  45% {
-    opacity: .72;
-    transform: translateY(-.07em);
-    text-shadow: .06em 0 16px color-mix(in srgb, var(--seal) 48%, transparent),
-                 -.06em 0 8px color-mix(in srgb, var(--accent) 28%, transparent);
-  }
-  75% {
     opacity: .88;
-    transform: translateY(.04em);
-    text-shadow: -.05em 0 12px color-mix(in srgb, var(--seal) 36%, transparent);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--seal) 18%, transparent);
+  }
+  50% {
+    opacity: .74;
+    text-shadow: 0 0 11px color-mix(in srgb, var(--seal) 32%, transparent);
   }
 }
-@keyframes tf-glitch-in {
-  0% {
-    opacity: calc(var(--base-op) * .74);
-    transform: translate(-.055em, calc(var(--dy, 0em) + .03em));
-    text-shadow: .09em 0 0 color-mix(in srgb, var(--seal) 48%, transparent),
-                 -.08em 0 0 color-mix(in srgb, var(--accent) 36%, transparent);
-  }
-  28% {
+@keyframes tf-breath-header {
+  0%, 100% {
+    color: var(--ink-rest);
     opacity: var(--base-op);
-    transform: translate(.045em, calc(var(--dy, 0em) - .025em));
-    text-shadow: -.08em .02em 0 color-mix(in srgb, var(--seal) 42%, transparent),
-                 .07em -.02em 0 color-mix(in srgb, var(--accent) 32%, transparent);
+    transform: translateY(var(--dy, 0em));
+    text-shadow: .05em -.02em 2px color-mix(in srgb, var(--accent) 20%, transparent);
   }
-  58% {
-    opacity: calc(var(--base-op) * .84);
-    transform: translate(-.022em, calc(var(--dy, 0em) + .015em));
-    text-shadow: .06em -.02em 0 color-mix(in srgb, var(--accent) 34%, transparent),
-                 -.05em .02em 0 color-mix(in srgb, var(--seal) 28%, transparent);
-  }
-  100% {
-    opacity: var(--base-op);
-    transform: translate(0, var(--dy, 0em));
-    text-shadow: .08em -.05em 0 color-mix(in srgb, var(--accent) 32%, transparent);
+  50% {
+    color: var(--ink-header-peak);
+    opacity: calc(var(--base-op) - .12);
+    transform: translateY(calc(var(--dy, 0em) - .018em));
+    text-shadow:
+      .10em -.035em 5px color-mix(in srgb, var(--seal) 34%, transparent),
+      -.04em .02em 3px color-mix(in srgb, var(--accent) 16%, transparent);
   }
 }
-@keyframes jp-glitch-in {
+@keyframes jp-breath-header {
+  0%, 100% {
+    opacity: .94;
+    transform: translateY(0);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--seal) 22%, transparent);
+  }
+  50% {
+    opacity: .78;
+    transform: translateY(-.014em);
+    text-shadow:
+      0 0 14px color-mix(in srgb, var(--seal) 40%, transparent),
+      .04em 0 8px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}
+@keyframes tf-converge {
   0% {
-    opacity: .72;
-    transform: translate(-.05em, .02em);
-    text-shadow: .09em 0 8px color-mix(in srgb, var(--seal) 52%, transparent),
-                 -.08em 0 6px color-mix(in srgb, var(--accent) 34%, transparent);
-  }
-  35% {
-    opacity: .96;
-    transform: translate(.04em, -.02em);
-    text-shadow: -.07em 0 10px color-mix(in srgb, var(--seal) 44%, transparent),
-                 .06em 0 6px color-mix(in srgb, var(--accent) 28%, transparent);
-  }
-  70% {
-    opacity: .84;
-    transform: translate(-.018em, .01em);
+    color: var(--ink-header-peak);
+    opacity: calc(var(--base-op) * .56);
+    transform: translateY(calc(var(--dy, 0em) + .022em));
+    text-shadow:
+      .15em .01em 6px color-mix(in srgb, var(--seal) 42%, transparent),
+      -.07em -.01em 4px color-mix(in srgb, var(--accent) 20%, transparent);
   }
   100% {
-    opacity: .96;
-    transform: translate(0, 0);
-    text-shadow: 0 0 12px color-mix(in srgb, var(--seal) 28%, transparent);
+    color: var(--ink-rest);
+    opacity: var(--base-op);
+    transform: translateY(var(--dy, 0em));
+    text-shadow: .05em -.02em 2px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+}
+@keyframes jp-converge {
+  0% {
+    opacity: .56;
+    transform: translateY(.018em);
+    text-shadow: .10em 0 12px color-mix(in srgb, var(--seal) 42%, transparent);
+  }
+  100% {
+    opacity: .94;
+    transform: translateY(0);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--seal) 22%, transparent);
   }
 }
 .toc-row__main { display: grid; gap: 6px; min-width: 0; }

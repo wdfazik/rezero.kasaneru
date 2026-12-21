@@ -366,7 +366,7 @@ export function formatTitleHTML(title, japanese = '') {
     const spoken = stem + letters.join('');
     const glyphs = letters
       .map((ch, i) => {
-        const dy = ((i % 2 === 0 ? -1 : 1) * (0.035 + (i % 3) * 0.018)).toFixed(3);
+        const dy = ((i % 2 === 0 ? -1 : 1) * (0.010 + (i % 3) * 0.004)).toFixed(3);
         return `<span class="tf-glyph" style="--i:${i};--dy:${dy}em">${escapeHTML(ch)}</span>`;
       })
       .join('');
