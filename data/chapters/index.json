@@ -75,6 +75,15 @@
       "file": "chapter-04.json",
       "words": 16626,
       "number": 4
+    },
+    {
+      "id": "afterword",
+      "kind": "afterword",
+      "label": "От автора",
+      "title": "Послесловие",
+      "japanese": "あとがき",
+      "file": "afterword.json",
+      "words": 414
     }
   ]
 }
