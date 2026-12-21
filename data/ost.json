@@ -29,7 +29,7 @@
       "id": "03-whats-the-weather",
       "num": "03",
       "title": "What's the weather",
-      "subtitle": "Утро в особняке · Петра",
+      "subtitle": "Утро в особняке",
       "file": "assets/audio/03-whats-the-weather.mp3",
       "duration": 61
     },
@@ -37,47 +37,47 @@
       "id": "04-tea-party",
       "num": "04",
       "title": "Tea party",
-      "subtitle": "Чаепитие с Ехидной",
+      "subtitle": "Чаепитие",
       "file": "assets/audio/04-tea-party.mp3",
       "duration": 97
     },
     {
       "id": "05-fate-of-a-spirit",
       "num": "05",
-      "title": "The fate of a spirit (Beatrice)",
-      "subtitle": "Судьба духа · Беатрис",
+      "title": "The fate of a spirit",
+      "subtitle": "Судьба духа",
       "file": "assets/audio/05-fate-of-a-spirit.mp3",
       "duration": 103
     },
     {
       "id": "06-puppet-master",
       "num": "06",
-      "title": "The puppet master (Roswaal)",
-      "subtitle": "Кукловод · Розвааль",
+      "title": "The puppet master",
+      "subtitle": "Кукловод",
       "file": "assets/audio/06-puppet-master.mp3",
       "duration": 73
     },
     {
       "id": "07-a-servant",
       "num": "07",
-      "title": "A servant (Ram)",
-      "subtitle": "Служанка · Рам",
+      "title": "A servant",
+      "subtitle": "Служанка",
       "file": "assets/audio/07-a-servant.mp3",
       "duration": 116
     },
     {
       "id": "08-amethyst-eyes",
       "num": "08",
-      "title": "Her amethyst eyes (Emilia)",
-      "subtitle": "Аметистовые глаза · Эмилия",
+      "title": "Her amethyst eyes",
+      "subtitle": "Аметистовые глаза",
       "file": "assets/audio/08-amethyst-eyes.mp3",
       "duration": 180
     },
     {
       "id": "09-behead-me",
       "num": "09",
-      "title": "Behead me (Elsa)",
-      "subtitle": "Отруби мне голову · Эльза",
+      "title": "Behead me",
+      "subtitle": "Отруби мне голову",
       "file": "assets/audio/09-behead-me.mp3",
       "duration": 89
     },
@@ -92,7 +92,7 @@
     {
       "id": "11-why-must-love-fade",
       "num": "11",
-      "title": "Why must love fade (Echidna. Epilogue)",
+      "title": "Why must love fade (Epilogue)",
       "subtitle": "Почему же любовь всегда угасает · Эпилог",
       "file": "assets/audio/11-why-must-love-fade.mp3",
       "duration": 290
