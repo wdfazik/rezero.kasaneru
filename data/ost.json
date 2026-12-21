@@ -100,19 +100,19 @@
   ],
   "cues": {
     "prologue-01": [
-      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Щит Святилища" }
+      { "p": 0, "track": "09-behead-me", "scene": "Щит Святилища · Бой с Великим Кроликом" }
     ],
     "chapter-01": [
-      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Петля в Святилище" },
+      { "p": 0, "track": "09-behead-me", "scene": "Петля в Святилище" },
       { "p": 17, "track": "04-tea-party", "scene": "Встреча с Ехидной и контракт" },
-      { "p": 249, "track": "01-kasaneru-prologue", "scene": "План в действии" },
+      { "p": 249, "track": "06-puppet-master", "scene": "План в действии" },
       { "p": 369, "track": "04-tea-party", "scene": "Смех Ведьмы Жадности" }
     ],
     "prologue-02": [
       { "p": 0, "track": "09-behead-me", "scene": "Повелительница Зверодемонов" }
     ],
     "chapter-02": [
-      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Смерть в горах" },
+      { "p": 0, "track": "09-behead-me", "scene": "Смерть в горах" },
       { "p": 22, "track": "04-tea-party", "scene": "Чаепитие и утешение Ехидны" },
       { "p": 290, "track": "06-puppet-master", "scene": "Разговор с Розваалем" },
       { "p": 362, "track": "09-behead-me", "scene": "Мейли и Эльза" },
@@ -122,14 +122,14 @@
       { "p": 0, "track": "06-puppet-master", "scene": "Всемогущий дворецкий" }
     ],
     "chapter-03": [
-      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Внезапная смерть" },
+      { "p": 0, "track": "09-behead-me", "scene": "Внезапная смерть" },
       { "p": 16, "track": "04-tea-party", "scene": "Догадки на чаепитии" },
       { "p": 244, "track": "07-a-servant", "scene": "Разговор с Рам" },
       { "p": 269, "track": "06-puppet-master", "scene": "Ловушка Клинда" },
       { "p": 441, "track": "04-tea-party", "scene": "После засады" }
     ],
     "prologue-04": [
-      { "p": 0, "track": "01-kasaneru-prologue", "scene": "Род Короля-Льва" }
+      { "p": 0, "track": "06-puppet-master", "scene": "Род Короля-Льва" }
     ],
     "chapter-04": [
       { "p": 0, "track": "02-i-saw-a-dream", "scene": "Сон. Мне снился сон." },
