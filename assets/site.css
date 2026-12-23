@@ -1045,6 +1045,52 @@ html[data-indent='on'] .settings__sample p { text-indent: 1.4em; }
 }
 .scene-break::after { content: '✳'; font-size: 1.1em; letter-spacing: 0; }
 
+.chapter__ending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 3.2em auto 1.6em;
+  max-width: 440px;
+}
+.chapter__ending-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 65%, var(--line-strong)));
+}
+.chapter__ending-line--right {
+  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--accent) 65%, var(--line-strong)));
+}
+.chapter__ending-pip {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1px solid var(--seal);
+  transform: rotate(45deg);
+  opacity: .85;
+}
+.chapter__ending-word {
+  font: 600 clamp(24px, 3.4vw, 34px)/1 var(--f-display);
+  letter-spacing: .42em;
+  padding-left: .42em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.chapter__figure {
+  margin: 2.2em auto 1.4em;
+  text-align: center;
+}
+.chapter__figure img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 56px rgb(0 0 0 / .35);
+}
+
 .chapter__end { margin-top: 64px; }
 .chapter__fin {
   display: flex;

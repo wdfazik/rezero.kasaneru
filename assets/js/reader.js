@@ -31,6 +31,12 @@ const BM_ICON_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" width="13" height="
 const isBreak = (line) => /^(?:[×x*✳•·~]\s*){3,}$/i.test(line);
 const isSectionNum = (line) => /^(?:\*{1,3})?(\d{1,3})(?:\*{1,3})?$/.test(line);
 const sectionNumText = (line) => line.replace(/\*/g, '').trim();
+const isEndingMarker = (line) => /^(?:\*{1,3})?КОНЕЦ(?:\*{1,3})?$/.test(line.trim());
+const IMAGE_LINE_RE = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/;
+const parseImageLine = (line) => {
+  const m = line.trim().match(IMAGE_LINE_RE);
+  return m ? { alt: m[1].trim(), url: m[2].trim() } : null;
+};
 
 loadCatalog()
   .then(async (catalog) => {
@@ -61,7 +67,7 @@ function extractLines(ch) {
 
 function countWords(lines) {
   return lines.reduce(
-    (sum, line) => (isBreak(line) || isSectionNum(line)
+    (sum, line) => (isBreak(line) || isSectionNum(line) || isEndingMarker(line) || parseImageLine(line)
       ? sum
       : sum + line.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1').split(/\s+/).filter(Boolean).length),
     0,
@@ -166,6 +172,35 @@ function renderLines(lines) {
       span.textContent = num;
       h2.append(span);
       frag.append(h2);
+      lastWasBreak = true;
+      return;
+    }
+    if (isEndingMarker(line)) {
+      const endWrap = document.createElement('div');
+      endWrap.className = 'chapter__ending';
+      endWrap.setAttribute('role', 'heading');
+      endWrap.setAttribute('aria-level', '2');
+      endWrap.innerHTML =
+        '<span class="chapter__ending-line" aria-hidden="true"></span>'
+        + '<span class="chapter__ending-pip" aria-hidden="true"></span>'
+        + '<span class="chapter__ending-word">КОНЕЦ</span>'
+        + '<span class="chapter__ending-pip" aria-hidden="true"></span>'
+        + '<span class="chapter__ending-line chapter__ending-line--right" aria-hidden="true"></span>';
+      frag.append(endWrap);
+      lastWasBreak = true;
+      return;
+    }
+    const image = parseImageLine(line);
+    if (image) {
+      const figure = document.createElement('figure');
+      figure.className = 'chapter__figure';
+      const img = document.createElement('img');
+      img.src = image.url;
+      img.alt = image.alt || 'Иллюстрация';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      figure.append(img);
+      frag.append(figure);
       lastWasBreak = true;
       return;
     }
