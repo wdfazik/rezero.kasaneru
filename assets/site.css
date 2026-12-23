@@ -80,10 +80,18 @@ html[data-theme='sepia'] {
   --ink: #33281a;
   --ink-2: #3b2f20;
   --muted: #6c5b43;
-  --accent: #7d4f17;
+  --accent: #1e6b4b;
   --accent-ink: #fff8ec;
   --seal: #a3392f;
 }
+
+html[data-theme='sepia'][data-sepia-accent='brown'] {
+  --accent: #7d4f17;
+  --accent-ink: #fff8ec;
+  --seal: #8c5a22;
+}
+
+.seg[hidden] { display: none; }
 
 html[data-page='home'] { --f-text: var(--f-ui); }
 html[data-page='reader'] { --f-display: var(--f-text); }

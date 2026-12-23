@@ -1,6 +1,6 @@
 // Kasaneru OST Engine: automatic scene-synced soundtrack, smooth crossfading, and dedicated OST settings UI.
 
-import { $, escapeHTML, showToast } from './common.js?v=5';
+import { $, escapeHTML, showToast } from './common.js?v=6';
 
 const OST_PREFS_KEY = 'kasaneru:ost';
 

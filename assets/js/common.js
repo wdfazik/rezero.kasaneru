@@ -9,6 +9,7 @@ const LAST_KEY = 'kasaneru:last';
 
 export const DEFAULT_PREFS = {
   theme: 'night',
+  sepiaAccent: 'route',
   font: 'serif',
   size: 19,
   width: 680,
@@ -170,6 +171,7 @@ export function applyPrefs(p) {
   const resolved = resolveTheme(p.theme);
   root.dataset.themePref = p.theme;
   root.dataset.theme = resolved;
+  root.dataset.sepiaAccent = p.sepiaAccent === 'brown' ? 'brown' : 'route';
   root.dataset.font = p.font;
   if (p.justify) root.dataset.align = 'justify';
   else delete root.dataset.align;
@@ -218,11 +220,15 @@ const THEMES = [
   ['paper', 'Бумага'],
   ['sepia', 'Сепия'],
 ];
+const SEPIA_ACCENTS = [
+  ['route', 'Зелёный'],
+  ['brown', 'Коричневый'],
+];
 const FONTS = [['serif', 'С засечками'], ['sans', 'Без засечек']];
 const ALIGNS = [['left', 'По левому'], ['justify', 'По ширине']];
 
-function segmented(name, label, options, current) {
-  return `<fieldset class="seg"><legend>${label}</legend><div class="seg__row">${options
+function segmented(name, label, options, current, extraAttr = '') {
+  return `<fieldset class="seg"${extraAttr}><legend>${label}</legend><div class="seg__row">${options
     .map(([v, t]) => `<label class="seg__opt"><input type="radio" name="${name}" value="${v}"${v === current ? ' checked' : ''}><span>${t}</span></label>`)
     .join('')}</div></fieldset>`;
 }
@@ -243,6 +249,7 @@ export function initSettings() {
         <button class="icon-btn" value="close" aria-label="Закрыть настройки"><span aria-hidden="true">×</span></button>
       </div>
       ${segmented('theme', 'Тема', THEMES, p.theme)}
+      ${segmented('sepiaAccent', 'Акцент в «Сепии»', SEPIA_ACCENTS, p.sepiaAccent === 'brown' ? 'brown' : 'route', p.theme === 'sepia' ? ' data-sepia-accent-group' : ' data-sepia-accent-group hidden')}
       ${segmented('font', 'Шрифт текста', FONTS, p.font)}
       ${segmented('align', 'Выравнивание', ALIGNS, p.justify ? 'justify' : 'left')}
       ${range('size', 'Размер текста', 15, 26, 1, p.size, ' px')}
@@ -278,6 +285,10 @@ export function initSettings() {
     for (const k of ['theme', 'font']) {
       dialog.querySelectorAll(`input[name="${k}"]`).forEach((r) => { r.checked = r.value === prefs[k]; });
     }
+    const sepiaAccentVal = prefs.sepiaAccent === 'brown' ? 'brown' : 'route';
+    dialog.querySelectorAll('input[name="sepiaAccent"]').forEach((r) => { r.checked = r.value === sepiaAccentVal; });
+    const sepiaGroup = dialog.querySelector('[data-sepia-accent-group]');
+    if (sepiaGroup) sepiaGroup.hidden = prefs.theme !== 'sepia';
     const alignVal = prefs.justify ? 'justify' : 'left';
     dialog.querySelectorAll('input[name="align"]').forEach((r) => { r.checked = r.value === alignVal; });
     const indentEl = dialog.querySelector('#indent');

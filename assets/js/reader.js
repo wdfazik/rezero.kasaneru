@@ -3,7 +3,7 @@ import {
   getBookmarks, toggleBookmark, removeBookmark,
   minutesFor, minutesLabel, formatNumber, plural, escapeHTML,
   formatTitleHTML, formatJapaneseHTML, initSettings, showToast,
-} from './common.js?v=5';
+} from './common.js?v=6';
 import { initOstUI, bindChapterOst } from './ost.js?v=6';
 
 initSettings();

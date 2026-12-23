@@ -24,6 +24,7 @@
 
   root.dataset.themePref = rawTheme;
   root.dataset.theme = resolved;
+  root.dataset.sepiaAccent = prefs.sepiaAccent === 'brown' ? 'brown' : 'route';
   root.dataset.font = prefs.font || 'serif';
   if (prefs.justify) root.dataset.align = 'justify';
   if (prefs.indent) root.dataset.indent = 'on';
