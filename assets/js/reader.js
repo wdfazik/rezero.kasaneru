@@ -114,6 +114,7 @@ function render(ch, catalog) {
 
   initParagraphBookmarks(ch);
   initBookmarksDialog(ch);
+  initImageLightbox();
   initSectionDock();
   initProgress(ch);
   initBarTitle();
@@ -192,14 +193,26 @@ function renderLines(lines) {
     }
     const image = parseImageLine(line);
     if (image) {
+      const altText = image.alt || 'Иллюстрация';
       const figure = document.createElement('figure');
       figure.className = 'chapter__figure';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chapter__figure-btn';
+      btn.dataset.lightboxSrc = image.url;
+      btn.dataset.lightboxAlt = altText;
+      btn.setAttribute('aria-label', `Открыть иллюстрацию «${altText}» на весь экран`);
       const img = document.createElement('img');
       img.src = image.url;
-      img.alt = image.alt || 'Иллюстрация';
+      img.alt = altText;
       img.loading = 'lazy';
       img.decoding = 'async';
-      figure.append(img);
+      const hint = document.createElement('span');
+      hint.className = 'chapter__figure-hint';
+      hint.setAttribute('aria-hidden', 'true');
+      hint.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg><span>Увеличить</span>';
+      btn.append(img, hint);
+      figure.append(btn);
       frag.append(figure);
       lastWasBreak = true;
       return;
@@ -907,8 +920,295 @@ function initKeys(ch, { chapters }) {
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target.closest('input, textarea, select, dialog')) return;
+    if (document.querySelector('dialog[open]')) return;
     const target = e.key === 'ArrowLeft' ? chapters[ch.index - 1] : e.key === 'ArrowRight' ? chapters[ch.index + 1] : null;
     if (target) location.href = chapterUrl(target.id);
+  });
+}
+
+/* ---------- image lightbox (zoom & pan) ---------- */
+
+function initImageLightbox() {
+  if (!body.querySelector('.chapter__figure-btn')) return;
+
+  let dlg = $('#lightbox-dialog');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'lightbox-dialog';
+    dlg.className = 'lightbox';
+    dlg.setAttribute('aria-label', 'Просмотр иллюстрации');
+    dlg.innerHTML = `
+      <div class="lightbox__bar">
+        <span class="lightbox__caption" id="lb-caption"></span>
+        <div class="lightbox__controls">
+          <button class="lightbox__btn" type="button" data-lb-zoom="-1" aria-label="Уменьшить" title="Уменьшить (−)">−</button>
+          <button class="lightbox__btn lightbox__btn--pct" type="button" data-lb-reset aria-label="Сбросить масштаб" title="Сбросить масштаб (0)">100%</button>
+          <button class="lightbox__btn" type="button" data-lb-zoom="1" aria-label="Увеличить" title="Увеличить (+)">+</button>
+          <a class="lightbox__btn" id="lb-open" href="#" target="_blank" rel="noopener" aria-label="Открыть оригинал в новой вкладке" title="Открыть в новой вкладке">↗</a>
+          <button class="lightbox__btn lightbox__btn--close" type="button" data-lb-close aria-label="Закрыть просмотр" title="Закрыть (Esc)">×</button>
+        </div>
+      </div>
+      <div class="lightbox__stage" id="lb-stage">
+        <img class="lightbox__img" id="lb-img" alt="" draggable="false">
+      </div>
+      <p class="lightbox__hint" id="lb-hint">Колёсико или двойной клик — масштаб · перетаскивание — сдвиг</p>`;
+    document.body.append(dlg);
+  }
+
+  const stage = dlg.querySelector('#lb-stage');
+  const img = dlg.querySelector('#lb-img');
+  const caption = dlg.querySelector('#lb-caption');
+  const openLink = dlg.querySelector('#lb-open');
+  const pctBtn = dlg.querySelector('[data-lb-reset]');
+  const hint = dlg.querySelector('#lb-hint');
+
+  const MIN_SCALE = 1;
+  const MAX_SCALE = 5;
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  const pointers = new Map();
+  let dragStart = null;
+  let pinchStart = null;
+  let dragged = false;
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+  let swipeDismissY = 0;
+
+  const isCoarse = matchMedia('(pointer: coarse)').matches;
+  if (hint && isCoarse) {
+    hint.textContent = 'Сведение пальцев или двойное нажатие — масштаб · смахните вниз, чтобы закрыть';
+  }
+
+  const clampPan = (nextScale, nextTx, nextTy) => {
+    if (nextScale <= 1.005) return [0, 0];
+    const sr = stage.getBoundingClientRect();
+    const baseW = img.offsetWidth || sr.width;
+    const baseH = img.offsetHeight || sr.height;
+    const maxX = Math.max(0, (baseW * nextScale - sr.width) / 2);
+    const maxY = Math.max(0, (baseH * nextScale - sr.height) / 2);
+    return [
+      Math.min(maxX, Math.max(-maxX, nextTx)),
+      Math.min(maxY, Math.max(-maxY, nextTy)),
+    ];
+  };
+
+  const applyTransform = (animate = false) => {
+    img.classList.toggle('is-animating', animate);
+    const [cx, cy] = clampPan(scale, tx, ty);
+    tx = cx;
+    ty = cy;
+    const dispY = scale <= 1.005 ? swipeDismissY : ty;
+    img.style.transform = `translate3d(${tx.toFixed(1)}px, ${dispY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+    stage.classList.toggle('is-zoomed', scale > 1.02);
+    if (pctBtn) pctBtn.textContent = `${Math.round(scale * 100)}%`;
+    if (hint) hint.classList.toggle('is-hidden', scale > 1.05);
+  };
+
+  const zoomAt = (targetScale, clientX, clientY, animate = false) => {
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, targetScale));
+    if (next <= 1.005) {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      swipeDismissY = 0;
+      applyTransform(animate);
+      return;
+    }
+    const sr = stage.getBoundingClientRect();
+    const ox = clientX - (sr.left + sr.width / 2);
+    const oy = clientY - (sr.top + sr.height / 2);
+    const ratio = next / scale;
+    tx = ox - (ox - tx) * ratio;
+    ty = oy - (oy - ty) * ratio;
+    scale = next;
+    swipeDismissY = 0;
+    applyTransform(animate);
+  };
+
+  const resetZoom = (animate = true) => {
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    swipeDismissY = 0;
+    applyTransform(animate);
+  };
+
+  const openLightbox = (src, alt) => {
+    img.src = src;
+    img.alt = alt;
+    if (caption) caption.textContent = alt;
+    if (openLink) openLink.href = src;
+    pointers.clear();
+    dragStart = null;
+    pinchStart = null;
+    resetZoom(false);
+    document.documentElement.classList.add('lightbox-open');
+    if (!dlg.open) dlg.showModal();
+  };
+
+  const closeLightbox = () => {
+    if (dlg.open) dlg.close();
+  };
+
+  dlg.addEventListener('close', () => {
+    document.documentElement.classList.remove('lightbox-open');
+    pointers.clear();
+    dragStart = null;
+    pinchStart = null;
+    swipeDismissY = 0;
+  });
+
+  body.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chapter__figure-btn');
+    if (!btn) return;
+    e.preventDefault();
+    openLightbox(btn.dataset.lightboxSrc, btn.dataset.lightboxAlt || 'Иллюстрация');
+  });
+
+  dlg.querySelector('[data-lb-close]')?.addEventListener('click', closeLightbox);
+  pctBtn?.addEventListener('click', () => resetZoom(true));
+  dlg.querySelectorAll('[data-lb-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = Number(btn.dataset.lbZoom);
+      const sr = stage.getBoundingClientRect();
+      const next = dir > 0 ? Math.min(MAX_SCALE, scale * 1.45) : Math.max(MIN_SCALE, scale / 1.45);
+      zoomAt(next, sr.left + sr.width / 2, sr.top + sr.height / 2, true);
+    });
+  });
+
+  dlg.addEventListener('keydown', (e) => {
+    if (!dlg.open) return;
+    const sr = stage.getBoundingClientRect();
+    const cx = sr.left + sr.width / 2;
+    const cy = sr.top + sr.height / 2;
+    if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      zoomAt(scale * 1.35, cx, cy, true);
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      zoomAt(scale / 1.35, cx, cy, true);
+    } else if (e.key === '0') {
+      e.preventDefault();
+      resetZoom(true);
+    }
+  });
+
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0022);
+    zoomAt(scale * factor, e.clientX, e.clientY, false);
+  }, { passive: false });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragged = false;
+
+    if (pointers.size === 1) {
+      pinchStart = null;
+      dragStart = { x: e.clientX, y: e.clientY, tx, ty, pointerType: e.pointerType };
+      stage.classList.add('is-dragging');
+    } else if (pointers.size === 2) {
+      dragStart = null;
+      const [p1, p2] = [...pointers.values()];
+      pinchStart = {
+        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1,
+        midX: (p1.x + p2.x) / 2,
+        midY: (p1.y + p2.y) / 2,
+        scale,
+        tx,
+        ty,
+      };
+      dragged = true;
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2 && pinchStart) {
+      const [p1, p2] = [...pointers.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      const sr = stage.getBoundingClientRect();
+      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pinchStart.scale * (dist / pinchStart.dist)));
+      const ratio = next / pinchStart.scale;
+      const ox = pinchStart.midX - (sr.left + sr.width / 2);
+      const oy = pinchStart.midY - (sr.top + sr.height / 2);
+      scale = next;
+      tx = ox - (ox - pinchStart.tx) * ratio + (midX - pinchStart.midX);
+      ty = oy - (oy - pinchStart.ty) * ratio + (midY - pinchStart.midY);
+      applyTransform(false);
+    } else if (pointers.size === 1 && dragStart) {
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 6) dragged = true;
+      if (scale > 1.02) {
+        tx = dragStart.tx + dx;
+        ty = dragStart.ty + dy;
+        applyTransform(false);
+      } else if (dragStart.pointerType === 'touch' && dy > 0) {
+        swipeDismissY = dy * 0.72;
+        applyTransform(false);
+      }
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (stage.hasPointerCapture?.(e.pointerId)) {
+      stage.releasePointerCapture(e.pointerId);
+    }
+
+    if (pointers.size < 2) pinchStart = null;
+    if (pointers.size === 1) {
+      const [rem] = [...pointers.values()];
+      dragStart = { x: rem.x, y: rem.y, tx, ty, pointerType: e.pointerType };
+      return;
+    }
+
+    stage.classList.remove('is-dragging');
+    const wasTap = !dragged && dragStart;
+    dragStart = null;
+
+    if (scale <= 1.02 && swipeDismissY > 90) {
+      closeLightbox();
+      return;
+    }
+    if (swipeDismissY !== 0) {
+      swipeDismissY = 0;
+      applyTransform(true);
+    }
+
+    if (wasTap) {
+      const now = performance.now();
+      const hitImg = e.target === img;
+      const isDoubleTap = (now - lastTapTime) < 300 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 42;
+      if (isDoubleTap && hitImg) {
+        lastTapTime = 0;
+        if (scale > 1.15) resetZoom(true);
+        else zoomAt(2.5, e.clientX, e.clientY, true);
+      } else if (!hitImg && scale <= 1.02) {
+        closeLightbox();
+      } else {
+        lastTapTime = now;
+        lastTapX = e.clientX;
+        lastTapY = e.clientY;
+      }
+    }
+  };
+
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  addEventListener('resize', () => {
+    if (dlg.open) applyTransform(false);
   });
 }
 
