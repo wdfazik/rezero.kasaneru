@@ -2,14 +2,6 @@
   "homeTrack": "01-kasaneru-prologue",
   "tracks": [
     {
-      "id": "00-preparation-phase",
-      "num": "00",
-      "title": "[Preparation Phase]",
-      "subtitle": "Подготовка",
-      "file": "assets/audio/00-preparation-phase.mp3",
-      "duration": 21
-    },
-    {
       "id": "01-kasaneru-prologue",
       "num": "01",
       "title": "Kasaneru (Prologue)",
@@ -96,53 +88,107 @@
       "subtitle": "Почему же любовь всегда угасает · Эпилог",
       "file": "assets/audio/11-why-must-love-fade.mp3",
       "duration": 290
+    },
+    {
+      "id": "12-shadows",
+      "num": "12",
+      "title": "Shadows",
+      "subtitle": "Тени · Vol. II",
+      "file": "assets/audio/12-shadows.mp3",
+      "duration": 116
+    },
+    {
+      "id": "13-eternal-contract",
+      "num": "13",
+      "title": "Eternal Contract",
+      "subtitle": "Вечный контракт · Vol. II",
+      "file": "assets/audio/13-eternal-contract.mp3",
+      "duration": 123
+    },
+    {
+      "id": "14-the-mansion",
+      "num": "14",
+      "title": "The Mansion",
+      "subtitle": "Особняк · Vol. II",
+      "file": "assets/audio/14-the-mansion.mp3",
+      "duration": 75
+    },
+    {
+      "id": "15-enigma-valet",
+      "num": "15",
+      "title": "Enigma Valet",
+      "subtitle": "Загадочный дворецкий · Vol. II",
+      "file": "assets/audio/15-enigma-valet.mp3",
+      "duration": 164
+    },
+    {
+      "id": "16-loss",
+      "num": "16",
+      "title": "Loss",
+      "subtitle": "Утрата · Vol. II",
+      "file": "assets/audio/16-loss.mp3",
+      "duration": 181
+    },
+    {
+      "id": "17-farewell",
+      "num": "17",
+      "title": "Farewell",
+      "subtitle": "Прощание · Vol. II",
+      "file": "assets/audio/17-farewell.mp3",
+      "duration": 92
     }
   ],
   "cues": {
     "prologue-01": [
-      { "p": 0, "track": "09-behead-me", "scene": "Щит Святилища · Бой с Великим Кроликом" }
+      { "p": 0, "track": "12-shadows", "scene": "Щит Святилища · Бой в ночном лесу" }
     ],
     "chapter-01": [
-      { "p": 0, "track": "09-behead-me", "scene": "Петля в Святилище" },
-      { "p": 17, "track": "04-tea-party", "scene": "Встреча с Ехидной и контракт" },
+      { "p": 0, "track": "12-shadows", "scene": "Петля в Святилище" },
+      { "p": 17, "track": "04-tea-party", "scene": "Встреча под голубым небом" },
+      { "p": 170, "track": "13-eternal-contract", "scene": "Вечный контракт" },
       { "p": 249, "track": "06-puppet-master", "scene": "План в действии" },
-      { "p": 369, "track": "04-tea-party", "scene": "Смех Ведьмы Жадности" }
+      { "p": 369, "track": "13-eternal-contract", "scene": "Смех Ведьмы Жадности" }
     ],
     "prologue-02": [
       { "p": 0, "track": "09-behead-me", "scene": "Повелительница Зверодемонов" }
     ],
     "chapter-02": [
-      { "p": 0, "track": "09-behead-me", "scene": "Смерть в горах" },
-      { "p": 22, "track": "04-tea-party", "scene": "Чаепитие и утешение Ехидны" },
-      { "p": 290, "track": "06-puppet-master", "scene": "Разговор с Розваалем" },
-      { "p": 362, "track": "09-behead-me", "scene": "Мейли и Эльза" },
-      { "p": 455, "track": "04-tea-party", "scene": "Зелёный луг Замка Снов" }
+      { "p": 0, "track": "12-shadows", "scene": "Смерть в горах" },
+      { "p": 22, "track": "04-tea-party", "scene": "Чаепитие и передышка" },
+      { "p": 290, "track": "06-puppet-master", "scene": "Разговор в особняке" },
+      { "p": 362, "track": "09-behead-me", "scene": "Столкновение в темноте" },
+      { "p": 455, "track": "16-loss", "scene": "Зелёный луг Замка Снов" }
     ],
     "prologue-03": [
-      { "p": 0, "track": "06-puppet-master", "scene": "Всемогущий дворецкий" }
+      { "p": 0, "track": "15-enigma-valet", "scene": "Всемогущий дворецкий" }
     ],
     "chapter-03": [
-      { "p": 0, "track": "09-behead-me", "scene": "Внезапная смерть" },
+      { "p": 0, "track": "12-shadows", "scene": "Внезапная смерть" },
       { "p": 16, "track": "04-tea-party", "scene": "Догадки на чаепитии" },
-      { "p": 244, "track": "07-a-servant", "scene": "Разговор с Рам" },
-      { "p": 269, "track": "06-puppet-master", "scene": "Ловушка Клинда" },
-      { "p": 441, "track": "04-tea-party", "scene": "После засады" }
+      { "p": 206, "track": "15-enigma-valet", "scene": "След таинственного врага" },
+      { "p": 244, "track": "07-a-servant", "scene": "Разговор со служанкой" },
+      { "p": 269, "track": "15-enigma-valet", "scene": "Засада и противостояние" },
+      { "p": 441, "track": "13-eternal-contract", "scene": "После засады" }
     ],
     "prologue-04": [
-      { "p": 0, "track": "06-puppet-master", "scene": "Род Короля-Льва" }
+      { "p": 0, "track": "17-farewell", "scene": "Род Короля-Льва" }
     ],
     "chapter-04": [
       { "p": 0, "track": "02-i-saw-a-dream", "scene": "Сон. Мне снился сон." },
-      { "p": 35, "track": "04-tea-party", "scene": "Утреннее чаепитие с Ехидной" },
-      { "p": 134, "track": "03-whats-the-weather", "scene": "Утро с Петрой и бой во дворе" },
-      { "p": 302, "track": "05-fate-of-a-spirit", "scene": "Запретная библиотека · Беатрис" },
-      { "p": 365, "track": "06-puppet-master", "scene": "Встреча в коридоре · Розвааль" },
-      { "p": 400, "track": "07-a-servant", "scene": "Спальня Рем и разговор с Рам" },
-      { "p": 485, "track": "08-amethyst-eyes", "scene": "Комната Эмилии" },
-      { "p": 579, "track": "09-behead-me", "scene": "Ужин и клинок Эльзы" },
+      { "p": 35, "track": "04-tea-party", "scene": "Утреннее чаепитие" },
+      { "p": 134, "track": "03-whats-the-weather", "scene": "Утро в особняке" },
+      { "p": 162, "track": "14-the-mansion", "scene": "Двор особняка" },
+      { "p": 302, "track": "05-fate-of-a-spirit", "scene": "Запретная библиотека" },
+      { "p": 365, "track": "06-puppet-master", "scene": "Встреча в коридоре" },
+      { "p": 400, "track": "07-a-servant", "scene": "Тихая спальня" },
+      { "p": 485, "track": "08-amethyst-eyes", "scene": "Аметистовые глаза" },
+      { "p": 579, "track": "09-behead-me", "scene": "Ужин и клинок" },
       { "p": 673, "track": "04-tea-party", "scene": "Снова в Замке Снов" },
       { "p": 743, "track": "10-weather-is-fine", "scene": "Возвращение в утро · Погода чудесная" },
-      { "p": 761, "track": "11-why-must-love-fade", "scene": "Эпилог · Ехидна" }
+      { "p": 761, "track": "11-why-must-love-fade", "scene": "Эпилог" }
+    ],
+    "afterword": [
+      { "p": 0, "track": "17-farewell", "scene": "Послесловие" }
     ]
   }
 }

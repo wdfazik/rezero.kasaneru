@@ -724,7 +724,7 @@ function updateProgressLoop() {
 }
 
 function syncUI() {
-  const track = trackById(activeTrackId) || trackById(desiredTrackId) || ostData?.tracks?.[1] || null;
+  const track = trackById(activeTrackId) || trackById(desiredTrackId) || ostData?.tracks?.[0] || null;
 
   // Update header & nav triggers
   document.querySelectorAll('[data-open-ost]').forEach((btn) => {
