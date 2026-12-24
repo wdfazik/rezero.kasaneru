@@ -143,7 +143,7 @@
       { "p": 0, "track": "12-shadows", "scene": "Щит Святилища · Бой в ночном лесу" }
     ],
     "chapter-01": [
-      { "p": 0, "track": "12-shadows", "scene": "Петля в Святилище" },
+      { "p": 0, "track": "09-behead-me", "scene": "Петля в Святилище" },
       { "p": 17, "track": "04-tea-party", "scene": "Встреча под голубым небом" },
       { "p": 170, "track": "13-eternal-contract", "scene": "Вечный контракт" },
       { "p": 249, "track": "06-puppet-master", "scene": "План в действии" },
